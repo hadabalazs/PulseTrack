@@ -89,7 +89,7 @@ Rules:
 - Logs are validated on load (`loadLogs` → `sanitizeLogs`). Anything with an invalid date, missing id or non-string sport is dropped rather than crashing the app.
 - Adding a field: give it a default in the loader so old data keeps working. Never rename or remove a stored key without a migration.
 - Medals are computed from logs on every render; don't store them.
-- Excluded weeks only affect **averages** (Avg / Week sessions, Avg / Session distance, weekly distance average, per-sport averages). Totals, bests, records, charts, streaks and medals still include them. Excluded weeks are toggled from session Options and listed on Stats (`ExcludedWeeks`) so a week with no sessions left can still be included again.
+- Excluded weeks only affect **averages** (Avg / Week sessions, Avg / Session distance, weekly distance average, per-sport averages). Totals, bests, records, charts, streaks and medals still include them. Excluded weeks are toggled from session Options and listed in Settings (`settings/ExcludedWeeksSettings`) so a week with no sessions left can still be included again.
 
 ## Conventions and gotchas
 

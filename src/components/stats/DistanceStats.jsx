@@ -124,7 +124,6 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
   const bestSession = logsWithDistance.reduce((best, l) => (l.distance > best ? l.distance : best), 0);
   const averagedDistance = averagedLogs.reduce((s, l) => s + l.distance, 0);
   const avgSession = averagedLogs.length > 0 ? averagedDistance / averagedLogs.length : 0;
-  const excludedNote = excludedWeeks.size ? "excl. weeks skipped" : null;
 
   if (logsWithDistance.length === 0) {
     return (
@@ -144,7 +143,7 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
         <div className="grid grid-cols-3 gap-2">
           <StatTile icon={TrendingUp} tone="primary" value={fmt(totalDistance)} label="Total" />
           <StatTile icon={Trophy} tone="emerald" value={fmt(bestSession)} label="Best Session" />
-          <StatTile icon={Zap} tone="purple" value={fmt(avgSession)} label="Avg / Session" sublabel={excludedNote || "per session"} />
+          <StatTile icon={Zap} tone="purple" value={fmt(avgSession)} label="Avg / Session" sublabel="per session" />
         </div>
       </div>
 
@@ -155,7 +154,7 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
           <StatTile icon={CalendarRange} tone="blue" value={fmt(weeklySummary.average)} label="Avg / Week" sublabel={`${weeklySummary.averagedWeeks} calendar week${weeklySummary.averagedWeeks !== 1 ? "s" : ""}`} />
           <StatTile icon={Trophy} tone="emerald" value={fmt(weeklySummary.best)} label="Best Week" />
         </div>
-        <p className="text-xs text-muted-foreground">Monday–Sunday weeks from your first distance entry through this week, including empty weeks. This week is counted so far.{excludedWeeks.size > 0 && " Weeks you excluded are left out of the average but still count in totals and bests."}</p>
+        <p className="text-xs text-muted-foreground">Monday–Sunday weeks from your first distance entry through this week, including empty weeks. This week is counted so far.</p>
       </div>
 
       <div className="space-y-2">

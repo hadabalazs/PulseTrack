@@ -10,6 +10,7 @@ import { Trash2, Moon, Smartphone, Dumbbell, Download, Upload, CheckCircle, Aler
 import { cn } from "@/lib/utils";
 import CustomSportsSettings from "@/components/settings/CustomSportsSettings";
 import ExportButton from "@/components/settings/ExportButton";
+import ExcludedWeeksSettings from "@/components/settings/ExcludedWeeksSettings";
 
 function Toggle({ checked, onChange, label }) {
   return (
@@ -36,7 +37,7 @@ function buildBackupFile(logs) {
 
 export default function Settings() {
   const { logs, clearAll } = useWorkoutLogs();
-  const { appSettings, updateSetting } = useAppSettings();
+  const { appSettings, updateSetting, toggleExcludedWeek } = useAppSettings();
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [importStatus, setImportStatus] = useState(null);
   const [importMessage, setImportMessage] = useState("");
@@ -139,6 +140,8 @@ export default function Settings() {
             className="h-10 w-14 rounded-lg border bg-background cursor-pointer" />
         </label>
       </div>
+
+      <ExcludedWeeksSettings weeks={appSettings.excludedWeeks} onRemove={toggleExcludedWeek} />
 
       <div className="rounded-2xl bg-card border p-6 space-y-4">
         <div className="flex items-start gap-3">
