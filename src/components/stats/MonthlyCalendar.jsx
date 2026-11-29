@@ -1,10 +1,11 @@
 import { useState, useMemo } from "react";
-import { format, parseISO, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, isSameMonth, isSameDay, subMonths, addMonths } from "date-fns";
+import { format, parseISO, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, isSameMonth, subMonths, addMonths } from "date-fns";
 import { ChevronLeft, ChevronRight, Dumbbell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { logKey } from "@/lib/dates";
+import { useToday } from "@/hooks/useToday";
 
 const EXERCISE_COLORS = {
   Running: "bg-chart-1",
@@ -19,6 +20,7 @@ const EXERCISE_COLORS = {
 };
 
 export default function MonthlyCalendar({ logs }) {
+  const today = useToday();
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(new Date()));
 
   const logsByDate = useMemo(() => {
@@ -83,7 +85,7 @@ export default function MonthlyCalendar({ logs }) {
           const dateStr = format(day, "yyyy-MM-dd");
           const exercises = logsByDate[dateStr] || [];
           const inMonth = isSameMonth(day, currentMonth);
-          const isToday = isSameDay(day, new Date());
+          const isToday = format(day, "yyyy-MM-dd") === today;
 
           return (
             <div

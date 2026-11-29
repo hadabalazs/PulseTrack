@@ -81,12 +81,12 @@ Key modules:
 
 Rules:
 
-- **Several sessions of the same sport on the same day are valid** (e.g. two swims). Never deduplicate by sport + date. Use `sessionsForDay` to list them; the tracker shows a `×N` badge and the Options dialog edits each one.
+- **Several sessions of the same sport on the same day are valid** (e.g. two swims). Never deduplicate by sport + date. Use `sessionsForDay` to list them. The tracker day cell stays the same size and shows `N×` in place of the checkmark, with one distance input per session stacked below; the Options dialog edits each session.
 - Backup **merge** skips only logs whose `id` already exists.
 - Logs are validated on load (`loadLogs` → `sanitizeLogs`). Anything with an invalid date, missing id or non-string sport is dropped rather than crashing the app.
 - Adding a field: give it a default in the loader so old data keeps working. Never rename or remove a stored key without a migration.
 - Medals are computed from logs on every render; don't store them.
-- Excluded weeks only affect **averages** (Avg / Week sessions, Avg / Session distance, weekly distance average, per-sport averages). Totals, bests, records, charts, streaks and medals still include them.
+- Excluded weeks only affect **averages** (Avg / Week sessions, Avg / Session distance, weekly distance average, per-sport averages). Totals, bests, records, charts, streaks and medals still include them. Excluded weeks are toggled from session Options and listed on Stats (`ExcludedWeeks`) so a week with no sessions left can still be included again.
 
 ## Conventions and gotchas
 

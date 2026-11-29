@@ -18,7 +18,6 @@ import { weekKey } from '@/lib/excludedWeeks';
 
 const CENTRE = -100 / 3;
 const EASE = "cubic-bezier(0.22, 0.61, 0.36, 1)";
-const EMPTY_DRAFTS = Object.freeze({});
 
 function SessionButton({ date, interactive, onToggle, onOptions, ...props }) {
   const gestures = useLongPress({ disabled: !interactive, onTap: origin => onToggle(date, origin), onHold: origin => onOptions(date, origin) });
@@ -62,8 +61,8 @@ function SportSelector({ sport, id, onSportChange, isMobile, drawerOpen, setDraw
   );
 }
 
-/** @typedef {{ days: any[], interactive: boolean, trackDistance: boolean, draftValues: Record<string,string>, onToggle: Function, onOptions: Function, onDistanceChange: Function, showSessionHighlights: boolean, sessionHighlightColor: string }} DayGridProps */
-const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days, interactive, trackDistance, draftValues, onToggle, onOptions, onDistanceChange, showSessionHighlights, sessionHighlightColor }) {
+/** @typedef {{ days: any[], interactive: boolean, trackDistance: boolean, onToggle: Function, onOptions: Function, onDistanceChange: Function, showSessionHighlights: boolean, sessionHighlightColor: string }} DayGridProps */
+const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days, interactive, trackDistance, onToggle, onOptions, onDistanceChange, showSessionHighlights, sessionHighlightColor }) {
   return (
     <div
       className={cn("grid grid-cols-7 gap-1.5 shrink-0", !interactive && "pointer-events-none")}
@@ -78,7 +77,7 @@ const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days,
             aria-pressed={day.isCompleted}
             aria-label={`${day.date}${day.count > 1 ? `, ${day.count} sessions` : ""}${day.isHighlighted ? ", highlighted session" : ""}${day.isRecord ? `, distance record: ${day.distance} metres` : ""}`}
             className={cn(
-              "relative flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition-colors duration-200",
+              "flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition-colors duration-200",
               day.isRecord
                 ? "bg-amber-400 text-amber-950 border-amber-500 shadow-sm shadow-amber-500/20"
                 : day.isCompleted
@@ -89,36 +88,34 @@ const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days,
           >
             <span className={cn("text-[10px] font-medium", day.isRecord ? "text-amber-950/80" : day.isCompleted ? "text-primary-foreground/80" : "text-muted-foreground")}>{day.name}</span>
             <span className={cn("text-sm font-bold", day.isRecord ? "text-amber-950" : day.isCompleted ? "text-primary-foreground" : "text-foreground")}>{day.dayNumber}</span>
-            {day.count > 1 && <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-foreground/85 text-background text-[9px] leading-none font-bold flex items-center justify-center" aria-hidden="true">×{day.count}</span>}
-            {day.isRecord ? <Trophy className="w-4 h-4 text-amber-950" aria-hidden="true" /> : <div className={cn("w-4 h-4 rounded-md border-2 flex items-center justify-center", day.isCompleted ? "bg-primary-foreground/20 border-primary-foreground" : "border-muted-foreground/30")}>
+            {day.count > 1 ? (
+              // Several sessions: the count replaces the checkbox, at the same size.
+              <span className={cn("h-4 min-w-4 px-0.5 rounded-md border-2 flex items-center justify-center text-[9px] font-bold leading-none tabular-nums",
+                day.isRecord ? "border-amber-950 text-amber-950" : "bg-primary-foreground/20 border-primary-foreground text-primary-foreground")} aria-hidden="true">{day.count}×</span>
+            ) : day.isRecord ? <Trophy className="w-4 h-4 text-amber-950" aria-hidden="true" /> : <div className={cn("w-4 h-4 rounded-md border-2 flex items-center justify-center", day.isCompleted ? "bg-primary-foreground/20 border-primary-foreground" : "border-muted-foreground/30")}>
               {day.isCompleted && <Check className="w-2.5 h-2.5 text-primary-foreground" strokeWidth={3} />}
             </div>}
           </SessionButton>
 
           {interactive && day.isCompleted && <button type="button" className="sr-only focus:not-sr-only focus:rounded-lg focus:p-1 focus:text-xs" onClick={e => onOptions(day.date, e.currentTarget)} aria-label={`Session options for ${day.date}`}>Options</button>}
 
-          {trackDistance && day.count > 1 && (
-            <button type="button" disabled={!interactive} onClick={e => onOptions(day.date, e.currentTarget)}
-              aria-label={`Distances for ${day.count} sessions on ${day.date}`}
-              className="w-full text-center leading-none rounded-lg border bg-background distance-input text-muted-foreground tabular-nums truncate">
-              {day.distance != null ? day.distance : "m"}
-            </button>
-          )}
-          {trackDistance && day.count === 1 && (
+          {trackDistance && day.sessions.map((session, index) => (
             <input
+              key={session.id}
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
               enterKeyHint="done"
               autoComplete="off"
               placeholder="m"
-              aria-label={`Distance in metres for ${day.date}`}
-              value={draftValues[day.date] ?? (day.distance != null ? String(day.distance) : "")}
-              onChange={(e) => onDistanceChange(day.date, e.target.value)}
+              aria-label={`Distance in metres for ${day.date}${day.count > 1 ? `, session ${index + 1}` : ""}`}
+              value={session.distance != null ? String(session.distance) : ""}
+              onChange={(e) => onDistanceChange(session.id, e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-              className="w-full text-center leading-none rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary distance-input"
+              // The input is scaled down visually; pull stacked inputs up so they sit close together.
+              className={cn("w-full text-center leading-none rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary distance-input", index > 0 && "-mt-3")}
             />
-          )}
+          ))}
         </div>
       ))}
     </div>
@@ -134,7 +131,6 @@ export default function SportTrackerRow({
   const today = useToday();
   const isMobile = useIsMobile();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const draftValues = EMPTY_DRAFTS;
   const { sport, id } = trackerSport;
 
   const exerciseLogs = useMemo(() => logs.filter(l => l.exercise === sport), [logs, sport]);
@@ -161,6 +157,7 @@ export default function SportTrackerRow({
       dayNumber: format(date, "d"),
       isCompleted: sessions.length > 0,
       count: sessions.length,
+      sessions: sessions.map(l => ({ id: l.id, distance: l.distance ?? null })),
       logId: log?.id,
       isHighlighted: sessions.some(l => l.highlighted),
       isRecord: sessions.some(l => recordIds.has(l.id)),
@@ -204,14 +201,12 @@ export default function SportTrackerRow({
     const existing = sessionsByDate[dateStr]?.[0];
     if (existing) onSessionIntent({ id: existing.id, mode: 'options', origin });
   }, [sessionsByDate, onSessionIntent]);
-  // Persist by exact ID immediately: no delayed save can cross sports or survive removal.
-  // Days with several sessions edit each distance in the session options instead.
-  const handleDistanceChange = useCallback((dateStr, raw) => {
+  // Persist by exact session ID immediately: no delayed save can cross sports or survive removal.
+  const handleDistanceChange = useCallback((id, raw) => {
     const cleaned = raw.replace(/[^\d]/g, "");
-    const sessions = sessionsByDate[dateStr] || [];
     const value = cleaned === '' ? null : Number(cleaned);
-    if (sessions.length === 1 && (value === null || Number.isFinite(value))) updateLog(sessions[0].id, { distance: value });
-  }, [updateLog, sessionsByDate]);
+    if (value === null || Number.isFinite(value)) updateLog(id, { distance: value });
+  }, [updateLog]);
 
   let trackTransform;
   if (phase === "next")      trackTransform = "translateX(-66.6667%)";
@@ -258,7 +253,6 @@ export default function SportTrackerRow({
                 trackDistance={trackDistance}
                 showSessionHighlights={showSessionHighlights}
                 sessionHighlightColor={sessionHighlightColor}
-                draftValues={isCurrent ? draftValues : EMPTY_DRAFTS}
                 onToggle={handleToggle}
                 onOptions={handleOptions}
                 onDistanceChange={handleDistanceChange}

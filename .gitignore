@@ -22,3 +22,6 @@ yarn-error.log*
 # Claude Code: share the dev-server launch config, keep personal settings local
 .claude/*
 !.claude/launch.json
+
+# Local deploy bundles
+*.zip
