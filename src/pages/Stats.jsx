@@ -8,7 +8,6 @@ import { Link } from "react-router-dom";
 import StatsCards from "@/components/stats/StatsCards";
 import WorkoutChart from "@/components/stats/WorkoutChart";
 import ExerciseBreakdown from "@/components/stats/ExerciseBreakdown";
-import ExportButton from "@/components/stats/ExportButton";
 import MonthlyCalendar from "@/components/stats/MonthlyCalendar";
 import RecordHistory from "@/components/stats/RecordHistory";
 import DistanceStats from "@/components/stats/DistanceStats";
@@ -22,7 +21,6 @@ import { useMedals } from '@/lib/useMedals';
 import MedalCollection from '@/components/medals/MedalCollection';
 import MedalFlow from '@/components/medals/MedalFlow';
 import { excludedWeekSet } from '@/lib/excludedWeeks';
-import ExcludedWeeks from '@/components/stats/ExcludedWeeks';
 
 const chartTypes = [
   { key: "bar", label: "Bar", icon: BarChart3 },
@@ -37,7 +35,7 @@ export default function Stats() {
   const { logs: rawLogs } = useWorkoutLogs();
   const [medalTarget, setMedalTarget] = useState(null);
   const medals = useMedals(rawLogs);
-  const { appSettings, updateSetting, setWeeklyGoal, toggleExcludedWeek } = useAppSettings();
+  const { appSettings, updateSetting, setWeeklyGoal } = useAppSettings();
   const { settings: costSettings } = useCostTracker();
 
   const logs = useMemo(() => enrichLogs(rawLogs), [rawLogs]);
@@ -68,7 +66,6 @@ export default function Stats() {
             {isFiltered ? `Showing ${selectedSport} only` : "Your workout history at a glance"}
           </p>
         </div>
-        <ExportButton logs={filteredLogs} />
       </div>
 
       <div className="flex items-center justify-between gap-2">
@@ -80,7 +77,6 @@ export default function Stats() {
       </div>
 
       <StatsCards logs={filteredLogs} excludedWeeks={excludedWeeks} />
-      <ExcludedWeeks weeks={appSettings.excludedWeeks} onRemove={toggleExcludedWeek} />
       <MedalCollection awards={medals} scope={isFiltered ? scopeForSport(selectedSport) : 'all'} onOpen={setMedalTarget} />
       {medalTarget && <MedalFlow target={medalTarget} awards={medals} onClose={() => setMedalTarget(null)} />}
 

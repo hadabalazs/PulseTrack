@@ -2,8 +2,9 @@ import { useState, useCallback } from "react";
 import { addYears, format } from "date-fns";
 import { useStorageSync } from "@/lib/useStorageSync";
 import { readJSON, writeJSON } from "@/lib/storage";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 
-const COST_KEY = "pulsetrack_cost_tracker";
+const COST_KEY = STORAGE_KEYS.costTracker;
 const DEFAULT_SETTINGS = { view: "merged", sports: [], open: false };
 
 function load() {

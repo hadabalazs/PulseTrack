@@ -1,7 +1,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { addSportName, DEFAULT_SPORTS, normalizeCustomSports } from "./sports";
+import { STORAGE_KEYS } from "./storageKeys.js";
 
-const KEY = "pulsetrack_custom_sports";
+const KEY = STORAGE_KEYS.customSports;
 const CHANGE_EVENT = "pulsetrack:sports-changed";
 
 function readSnapshot() {

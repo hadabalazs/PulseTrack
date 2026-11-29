@@ -2,8 +2,9 @@ import { useState, useCallback } from "react";
 import { useStorageSync } from "@/lib/useStorageSync";
 import { readJSON, writeJSON } from "@/lib/storage";
 import { sanitizeLogs } from "@/lib/logValidation";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 
-export const LOGS_KEY = "workout_tracker_logs";
+export const LOGS_KEY = STORAGE_KEYS.logs;
 
 /** Load logs, dropping entries that would crash date handling (e.g. from a bad backup). */
 export function loadLogs() {
