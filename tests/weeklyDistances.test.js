@@ -24,7 +24,16 @@ test('keeps years distinct and updates after edits or sport filtering', () => {
 test('handles empty data, invalid distances, invalid dates and future entries', () => {
   const logs = [null, 0, -1, Infinity, NaN, '100'].map(d => log('2026-11-02', d));
   logs.push(log('invalid', 100), log('2026-11-07', 200));
-  assert.deepEqual(weeklyDistances(logs, new Date(2026, 10, 6)), { weeks: [], total: 0, average: 0, best: 0 });
+  assert.deepEqual(weeklyDistances(logs, new Date(2026, 10, 6)), { weeks: [], total: 0, average: 0, best: 0, averagedWeeks: 0 });
   const result = weeklyDistances([log('2026-11-06', 250)], new Date(2026, 10, 6));
   assert.equal(result.average, 250);
+});
+test('excluded weeks stay in totals and best but are left out of the average', () => {
+  const logs = [log('2026-10-19', 1000), log('2026-10-26', 9000), log('2026-11-02', 3000)];
+  const result = weeklyDistances(logs, new Date(2026, 10, 6), new Set(['2026-10-26']));
+  assert.equal(result.total, 13000);
+  assert.equal(result.best, 9000);
+  assert.equal(result.averagedWeeks, 2);
+  assert.equal(result.average, 2000);
+  assert.deepEqual(result.weeks.map(w => w.excluded), [false, true, false]);
 });

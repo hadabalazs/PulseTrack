@@ -1,14 +1,22 @@
 import { useState, useCallback } from "react";
+import { addYears, format } from "date-fns";
 import { useStorageSync } from "@/lib/useStorageSync";
+import { readJSON, writeJSON } from "@/lib/storage";
 
 const COST_KEY = "pulsetrack_cost_tracker";
 const DEFAULT_SETTINGS = { view: "merged", sports: [], open: false };
 
 function load() {
-  try { const r = localStorage.getItem(COST_KEY); return r ? { ...DEFAULT_SETTINGS, ...JSON.parse(r) } : DEFAULT_SETTINGS; }
-  catch { return DEFAULT_SETTINGS; }
+  const value = readJSON(COST_KEY, null);
+  if (!value || typeof value !== "object") return DEFAULT_SETTINGS;
+  return { ...DEFAULT_SETTINGS, ...value, sports: Array.isArray(value.sports) ? value.sports : [] };
 }
-function save(d) { localStorage.setItem(COST_KEY, JSON.stringify(d)); }
+function save(d) { writeJSON(COST_KEY, d); }
+
+/** Local-calendar dates for a new one-year subscription period starting today. */
+export function freshPeriod(now = new Date()) {
+  return { startDate: format(now, "yyyy-MM-dd"), endDate: format(addYears(now, 1), "yyyy-MM-dd") };
+}
 
 function freshEntry(sport, startDate, endDate) {
   return {
@@ -30,9 +38,8 @@ export function useCostTracker() {
   }, []);
 
   const addSport = useCallback((sport) => {
-    const today = new Date().toISOString().slice(0, 10);
-    const oneYearLater = new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().slice(0, 10);
-    update(prev => ({ ...prev, sports: [...prev.sports, freshEntry(sport, today, oneYearLater)] }));
+    const { startDate, endDate } = freshPeriod();
+    update(prev => ({ ...prev, sports: [...prev.sports, freshEntry(sport, startDate, endDate)] }));
   }, [update]);
 
   const removeSport = useCallback((id) => {

@@ -18,3 +18,7 @@ yarn-error.log*
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Claude Code: share the dev-server launch config, keep personal settings local
+.claude/*
+!.claude/launch.json

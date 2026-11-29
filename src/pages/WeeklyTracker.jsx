@@ -14,13 +14,15 @@ import { useSports } from "@/lib/useSports";
 import { useMedals } from '@/lib/useMedals';
 import SessionDialog from '@/components/tracker/SessionDialog';
 import MedalFlow from '@/components/medals/MedalFlow';
+import { excludedWeekSet } from '@/lib/excludedWeeks';
 
 export default function WeeklyTracker() {
   const { sports } = useSports();
   const [currentWeekStart, setCurrentWeekStart] = useSelectedWeek();
   const { logs: rawLogs, addLog, updateLog, removeLog } = useWorkoutLogs();
   const { trackerSports, addTrackerSport, removeTrackerSport, updateTrackerSport } = useTrackerSports();
-  const { appSettings } = useAppSettings();
+  const { appSettings, toggleExcludedWeek } = useAppSettings();
+  const excludedWeeks = useMemo(() => excludedWeekSet(appSettings.excludedWeeks), [appSettings.excludedWeeks]);
   const isMobile = useIsMobile();
   const [sessionTarget, setSessionTarget] = useState(null);
   const [medalTarget, setMedalTarget] = useState(null);
@@ -60,6 +62,7 @@ export default function WeeklyTracker() {
                 sessionHighlightColor={appSettings.sessionHighlightColor}
                 onSessionIntent={setSessionTarget}
                 medals={medals}
+                excludedWeeks={excludedWeeks}
                 onOpenMedals={setMedalTarget}
                 dragX={dragX}
                 phase={phase}
@@ -81,7 +84,7 @@ export default function WeeklyTracker() {
       </button>
 
       <CostTracker logs={logs} />
-      <SessionDialog target={sessionTarget} logs={rawLogs} onClose={closeSession} onOptions={setSessionTarget} updateLog={updateLog} removeLog={removeLog} />
+      <SessionDialog target={sessionTarget} logs={rawLogs} onClose={closeSession} onOptions={setSessionTarget} updateLog={updateLog} removeLog={removeLog} addLog={addLog} trackDistance={appSettings.trackDistance} excludedWeeks={excludedWeeks} onToggleExcludedWeek={toggleExcludedWeek} />
       {medalTarget && <MedalFlow target={medalTarget} awards={medals} onClose={closeMedals} />}
     </div>
   );

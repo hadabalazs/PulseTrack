@@ -1,0 +1,109 @@
+# AGENTS.md — working on PulseTrack
+
+Guidance for AI coding agents and new contributors. Read this before changing code. `CLAUDE.md` points here; keep this file the single source of truth.
+
+## What this is
+
+PulseTrack is a client-only React 18 + Vite PWA for tracking workouts. There is **no backend, no accounts, no environment variables**. All user data lives in the browser's `localStorage`, so every change to how data is read or written can lose real people's history. Treat storage code with care.
+
+Deployed as static files (Netlify; `netlify.toml` builds `npm run build` → `dist/` with an SPA fallback).
+
+## Commands
+
+| Command | What it does | When |
+| --- | --- | --- |
+| `npm ci` | Install exact dependencies from `package-lock.json` | First run, CI |
+| `npm run dev` | Vite dev server on http://localhost:5173 | Local work |
+| `npm test` | Node's built-in test runner over `tests/*.test.js` | Before every commit |
+| `npm run lint` | ESLint over `src/**` (except `src/components/ui`) | Before every commit |
+| `npm run build` | Production build into `dist/` | Before every commit |
+| `npm run preview` | Serve `dist/` locally | Checking the PWA / service worker |
+| `npm run typecheck` | `tsc` over JS via `jsconfig.json` — **known to fail**, not a gate | Optional |
+
+CI (`.github/workflows/ci.yml`) runs `npm ci`, `lint`, `test`, `build` on pushes to `main` and on PRs. All of these must pass. Use **npm only** (there is no pnpm/yarn lockfile).
+
+Node version: see `.nvmrc` (Node 22 or 24 LTS).
+
+## Layout
+
+```text
+src/
+  main.jsx                 Entry: registers /sw.js, renders <App/>
+  App.jsx                  Routes (/, /stats, /settings), dark mode, root error boundary
+  components/
+    AppErrorBoundary.jsx   Last-resort error screen with "Download my data"
+    layout/AppLayout.jsx   Header + mobile bottom nav (no back button by design)
+    tracker/               Weekly tracker: SportTrackerRow, SessionDialog, CostTracker, swipe
+    stats/                 Stats page widgets (cards, charts, distance, goals, records)
+    medals/                Medal UI; medals/three/ is the lazy-loaded three.js renderer
+    settings/              Settings widgets
+    ui/                    shadcn/ui-style primitives (not linted; keep close to upstream)
+  hooks/                   useToday, useLongPress, use-mobile
+  lib/                     Pure logic + storage hooks (see below)
+  pages/                   WeeklyTracker, Stats, Settings
+public/
+  sw.js                    Service worker (offline cache)
+  manifest.json, icons/    PWA metadata; icons/icon.svg is THE app icon (header uses it too)
+  medals/*.webp            Pre-rendered medal posters (regenerate with npm run render:medals)
+tests/                     node:test unit tests for src/lib
+scripts/                   Playwright browser checks + medal poster renderer (manual)
+```
+
+### Pure logic vs. React
+
+Put calculations in `src/lib/*.js` as **pure functions with relative imports** (`./dates.js`) so `node --test` can import them without Vite. The `@/` alias only works inside Vite, so any module that tests import must not use `@/` (directly or transitively). Hooks and components may use `@/`.
+
+Key modules:
+
+| Module | Responsibility |
+| --- | --- |
+| `lib/useWorkoutLogs.js` | Workout log state + persistence (`workout_tracker_logs`) |
+| `lib/logValidation.js` | `sanitizeLogs`, `isValidLogDate`, `mergeLogs` — used on load and on backup restore |
+| `lib/storage.js` | `readJSON` / `writeJSON` — **always** use these; `writeJSON` never throws and toasts on failure |
+| `lib/useStorageSync.js` | Reload state when another tab changes or clears storage |
+| `lib/useAppSettings.js` | Preferences, weekly goal history, `excludedWeeks` |
+| `lib/excludedWeeks.js` | Week keys and "leave this week out of averages" helpers |
+| `lib/sessionInteractions.js` | Tap/hold intent on tracker days, `sessionsForDay` |
+| `lib/weeklyDistances.js`, `distanceRecords.js`, `recordStreaks.js`, `currentDailyStreak.js` | Stats maths |
+| `lib/medals/catalog.js`, `evaluateMedals.js` | Medal definitions and award evaluation (derived from logs, never stored) |
+| `lib/subscriptionComparison.js`, `useCostTracker.js` | Subscription cost tracking |
+| `hooks/useToday.js` | Local "today" (yyyy-MM-dd) that rolls over at midnight — use it instead of `new Date()` in render |
+
+## Data model (localStorage)
+
+| Key | Shape |
+| --- | --- |
+| `workout_tracker_logs` | `Array<{ id: string, exercise: string, date: "YYYY-MM-DD", distance: number \| null (metres), created_date: ISO string, highlighted?: boolean, excludePayment?: boolean }>` |
+| `pulsetrack_app_settings` | `{ trackDistance, showSessionHighlights, sessionHighlightColor, statsSportFilter, weeklyDistanceGoals: { [sport]: [{ value, effectiveFrom }] }, workoutsChartRange, distanceChartRange, excludedWeeks: string[] /* Monday keys */ }` |
+| `pulsetrack_cost_tracker` | `{ view, open, sports: [{ id, sport, sessionCost, yearlyCost, startDate, endDate, history: [...] }] }` |
+| `pulsetrack_tracker_sports` | `Array<{ id, sport }>` — rows shown on the tracker |
+| `pulsetrack_custom_sports` | `string[]` |
+
+Rules:
+
+- **Several sessions of the same sport on the same day are valid** (e.g. two swims). Never deduplicate by sport + date. Use `sessionsForDay` to list them; the tracker shows a `×N` badge and the Options dialog edits each one.
+- Backup **merge** skips only logs whose `id` already exists.
+- Logs are validated on load (`loadLogs` → `sanitizeLogs`). Anything with an invalid date, missing id or non-string sport is dropped rather than crashing the app.
+- Adding a field: give it a default in the loader so old data keeps working. Never rename or remove a stored key without a migration.
+- Medals are computed from logs on every render; don't store them.
+- Excluded weeks only affect **averages** (Avg / Week sessions, Avg / Session distance, weekly distance average, per-sport averages). Totals, bests, records, charts, streaks and medals still include them.
+
+## Conventions and gotchas
+
+- **Dates:** store and compare local calendar days as `"yyyy-MM-dd"` strings built with `date-fns` `format`. Never use `toISOString().slice(0, 10)` for a user's date — it is UTC and is off by a day for part of every day in non-UTC timezones. Weeks run Monday–Sunday (`weekStartsOn: 1`).
+- **Writes:** go through `writeJSON` inside the state updater pattern already used by the hooks. Don't call `localStorage.setItem` directly.
+- **Generated HTML** (e.g. the Excel export) must pass user text through `escapeHtml`.
+- **Money inputs** go through `cleanMoney`. Currency is AED and is hard-coded.
+- **Service worker** (`public/sw.js`): hashed `/assets/*` are cache-first and pruned when a new build's `index.html` arrives; medal images are stale-while-revalidate; everything else is network-first. Bump `CACHE_NAME` only when the strategy itself changes.
+- **Layout:** `html { scrollbar-gutter: stable }` keeps the header from shifting between short and long pages; keep it.
+- Bundle: three.js is lazy-loaded only for the interactive medal view; keep it out of the main chunk.
+- Style: Tailwind utility classes, lucide-react icons, small focused components. Match the surrounding file's formatting; some older files are dense one-liners — don't reformat them in unrelated changes.
+
+## Making a change
+
+1. Branch from `main` (`feat/…` or `fix/…`).
+2. Put logic in `src/lib` with a test in `tests/` (node:test + `node:assert/strict`).
+3. Run `npm test && npm run lint && npm run build`.
+4. Check the UI in the browser (`npm run dev`), especially the tracker on a narrow (mobile) viewport. `.claude/launch.json` defines the dev server for agent previews.
+5. Update `README.md` if user-visible behaviour or stored data changes, and this file if conventions change.
+6. Open a PR; describe how you verified changes to stored data.

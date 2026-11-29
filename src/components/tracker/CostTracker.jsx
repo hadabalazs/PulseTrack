@@ -1,8 +1,10 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useMemo, lazy, Suspense } from "react";
 import { DollarSign, ChevronDown, ChevronUp, Plus, X, Merge, LayoutList, CalendarRange, RotateCcw, History, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useCostTracker } from "@/lib/useCostTracker";
-import { parseISO, isWithinInterval, differenceInDays, format, isValid, addYears } from "date-fns";
+import { useCostTracker, freshPeriod } from "@/lib/useCostTracker";
+import { useToday } from "@/hooks/useToday";
+import { cleanMoney } from "@/lib/money";
+import { parseISO, isWithinInterval, differenceInDays, format, isValid } from "date-fns";
 import { logDate } from "@/lib/dates";
 import SubscriptionComparison from "@/components/tracker/SubscriptionComparison";
 import { useSports } from "@/lib/useSports";
@@ -134,9 +136,7 @@ function SportCostRow({ entry, logs, today, onUpdate, onRemove, onArchive, onDel
   const allTimeCount=logs.filter(l=>l.exercise===entry.sport && !l.excludePayment).length;
 
   const handleArchive = () => {
-    const today = new Date().toISOString().slice(0, 10);
-    const nextEnd = addYears(new Date(), 1).toISOString().slice(0, 10);
-    onArchive(entry.id, { sessionCount, totalSpent, brokeEven: broken }, { startDate: today, endDate: nextEnd });
+    onArchive(entry.id, { sessionCount, totalSpent, brokeEven: broken }, freshPeriod());
     setConfirmingArchive(false);
   };
 
@@ -144,8 +144,8 @@ function SportCostRow({ entry, logs, today, onUpdate, onRemove, onArchive, onDel
     <div className="rounded-xl border bg-muted/30 p-4 space-y-3">
       <div className="flex items-center justify-between"><span className="font-medium text-sm">{entry.sport}</span><button type="button" onClick={() => onRemove(entry.id)} className="w-6 h-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"><X className="w-3.5 h-3.5"/></button></div>
       <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col"><label className="text-xs text-muted-foreground font-medium h-8 flex items-end pb-1">Cost / session (AED)</label><div className="relative"><span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">د.إ</span><input type="text" inputMode="decimal" value={entry.sessionCost} onChange={e=>onUpdate(entry.id,{sessionCost:e.target.value.replace(/[^\d.]/g,"")})} placeholder="0.00" className="w-full pl-7 pr-2 py-2.5 text-base sm:text-sm rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary"/></div></div>
-        <div className="flex flex-col"><label className="text-xs text-muted-foreground font-medium h-8 flex items-end pb-1">Subscription cost (AED)</label><div className="relative"><span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">د.إ</span><input type="text" inputMode="decimal" value={entry.yearlyCost} onChange={e=>onUpdate(entry.id,{yearlyCost:e.target.value.replace(/[^\d.]/g,"")})} placeholder="0.00" className="w-full pl-7 pr-2 py-2.5 text-base sm:text-sm rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary"/></div></div>
+        <div className="flex flex-col"><label className="text-xs text-muted-foreground font-medium h-8 flex items-end pb-1">Cost / session (AED)</label><div className="relative"><span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">د.إ</span><input type="text" inputMode="decimal" value={entry.sessionCost} onChange={e=>onUpdate(entry.id,{sessionCost:cleanMoney(e.target.value)})} placeholder="0.00" className="w-full pl-7 pr-2 py-2.5 text-base sm:text-sm rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary"/></div></div>
+        <div className="flex flex-col"><label className="text-xs text-muted-foreground font-medium h-8 flex items-end pb-1">Subscription cost (AED)</label><div className="relative"><span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">د.إ</span><input type="text" inputMode="decimal" value={entry.yearlyCost} onChange={e=>onUpdate(entry.id,{yearlyCost:cleanMoney(e.target.value)})} placeholder="0.00" className="w-full pl-7 pr-2 py-2.5 text-base sm:text-sm rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary"/></div></div>
       </div>
       <DateRangeRow entry={entry} onUpdate={onUpdate}/>
       {yc>0&&<div className="space-y-1.5"><ProgressBar pct={pct} broken={broken}/><div className="flex justify-between text-xs"><span className="text-muted-foreground">{sessionCount} session{sessionCount!==1?"s":""}{ start&&end&&allTimeCount!==sessionCount&&<span className="opacity-60"> in period ({allTimeCount} all-time)</span>} · AED {fmt(totalSpent)} spent</span><span className={broken?"text-emerald-500 font-semibold":"text-destructive font-semibold"}>{broken?`+AED ${fmt(Math.abs(remaining))} saved`:`AED ${fmt(remaining)} to go`}</span></div></div>}
@@ -182,25 +182,8 @@ function MergedSummary({ sports, logs }) {
 
 export default function CostTracker({ logs }) {
   const { sports } = useSports();
-  const [today, setToday] = useState(() => new Date());
-  useEffect(() => {
-    let timer;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      const now = new Date();
-      setToday(now);
-      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-      timer = window.setTimeout(refresh, midnight.getTime() - now.getTime());
-    };
-    refresh();
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, []);
+  const todayKey = useToday();
+  const today = useMemo(() => parseISO(todayKey), [todayKey]);
   const [addingNew,setAddingNew]=useState(false),[newSport,setNewSport]=useState(sports[0]);
   const [lifetimeOpen, setLifetimeOpen] = useState(false);
   const {settings,addSport,removeSport,updateSport,setView,setOpen,archiveAndRenew,deleteHistoryEntry}=useCostTracker();

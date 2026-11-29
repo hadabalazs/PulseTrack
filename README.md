@@ -12,7 +12,9 @@ PulseTrack is a responsive React app that keeps your workout history in your bro
 ## Features
 
 - **Weekly workout tracker** — log sessions by day across multiple sports, with swipe navigation between weeks.
-- **Session options** — hold a checked day (or right-click / Shift+F10) to highlight the session or exclude its payment. Tapping a session with an entered distance asks for confirmation before removing it; distance edits save immediately.
+- **Session options** — hold a checked day (or right-click / Shift+F10) to highlight the session, exclude its payment, add another session of the same sport that day, or exclude the whole week from averages. Tapping a session with an entered distance asks for confirmation before removing it; distance edits save immediately.
+- **Several sessions per day** — log the same sport more than once on a day (for example two swims). The day shows a `×2` badge; tapping it opens the options, where each session has its own distance, highlight, payment setting and remove button.
+- **Exclude a week from averages** — leave an unusual week (illness, travel) out of all-time averages such as average sessions per week and average distance per session or week. The week still appears in totals, bests, charts, records, streaks and medals.
 - **Earned medals** — sport-specific weekly miniature strips, a continuous scrolling interactive collection, a rotating full-size inspector, and a Stats collection with dated repeat counts. Daily, weekly, and monthly streak medals plus weekly, monthly, yearly, lifetime, and special awards are calculated from saved workouts. Yoga Day is not included.
 - **Custom sports** — add sports in Settings to use them in the tracker and subscription selectors.
 - **Optional distance tracking** — record metres per session and explore totals and rolling averages.
@@ -42,7 +44,8 @@ Open the local URL printed by Vite, usually `http://localhost:5173`.
 | `npm run dev` | Start the development server with hot reload |
 | `npm run build` | Build the production app into `dist/` |
 | `npm run preview` | Serve the production build locally |
-| `npm run lint` | Check the source files covered by the ESLint configuration |
+| `npm test` | Run the unit tests in `tests/` |
+| `npm run lint` | Lint everything in `src/` except the generated `src/components/ui` primitives |
 | `npm run lint:fix` | Apply automatic ESLint fixes |
 | `npm run typecheck` | Run the existing JavaScript type checks; see development notes below |
 
@@ -50,10 +53,16 @@ Open the local URL printed by Vite, usually `http://localhost:5173`.
 
 ```text
 PulseTrack/
-├── .github/workflows/ci.yml # Automated build and lint checks
+├── AGENTS.md               # Architecture, data model and conventions for contributors and AI agents
+├── CLAUDE.md               # Points Claude Code at AGENTS.md
+├── CONTRIBUTING.md         # How to propose changes
+├── .github/
+│   ├── workflows/ci.yml    # Lint, test and build on pushes and pull requests
+│   └── pull_request_template.md
 ├── .nvmrc                  # Node.js version for development and CI
 ├── public/
 │   ├── icons/              # App icon
+│   ├── medals/             # Pre-rendered medal images
 │   ├── manifest.json       # PWA name, appearance, and launch settings
 │   └── sw.js               # Service worker and offline cache
 ├── src/
@@ -65,9 +74,11 @@ PulseTrack/
 │   ├── hooks/              # Shared React hooks
 │   ├── lib/                # Local storage, dates, and app state
 │   ├── pages/              # Weekly tracker, statistics, and settings
-│   ├── App.jsx             # Routes and system theme handling
+│   ├── App.jsx             # Routes, system theme handling and the root error screen
 │   ├── main.jsx            # App entry point and service worker registration
 │   └── index.css           # Theme and global styles
+├── tests/                  # Unit tests (node:test) for src/lib
+├── scripts/                # Optional Playwright checks and medal image rendering
 ├── index.html              # HTML entry point
 ├── package.json            # Dependencies and development commands
 ├── package-lock.json       # Reproducible npm dependency versions
@@ -86,12 +97,12 @@ Data is stored in your browser's `localStorage`, separately for each site origin
 | Storage key | Contents |
 | --- | --- |
 | `workout_tracker_logs` | Logged workout sessions |
-| `pulsetrack_app_settings` | Preferences, weekly goal history, and filters |
+| `pulsetrack_app_settings` | Preferences, weekly goal history, filters, and weeks excluded from averages |
 | `pulsetrack_cost_tracker` | Subscriptions and archived periods |
 | `pulsetrack_tracker_sports` | Sports displayed on the tracker |
 | `pulsetrack_custom_sports` | Custom sports added in Settings |
 
-**JSON backups contain workout logs only.** Preferences, goal history, subscriptions, tracker sports, and custom sport lists are not included. In Settings, **Merge** adds logs with new IDs; **Replace** replaces the workout log list. **Clear All Data** currently clears workout logs only.
+**JSON backups contain workout logs only.** Preferences, goal history, subscriptions, tracker sports, and custom sport lists are not included. In Settings, **Merge** adds backup logs whose IDs are not already on the device; **Replace** replaces the workout log list. Entries with a missing ID, sport or valid `YYYY-MM-DD` date are ignored on restore and on load, so a damaged backup cannot stop the app from opening. **Clear All Data** currently clears workout logs only.
 
 Clearing browser site data removes the stored data. Moving to another domain or browser does not transfer it. Keep backups of workout logs you want to retain.
 
@@ -111,6 +122,8 @@ For a local production preview:
 npm run build
 npm run preview
 ```
+
+If the app ever hits an unexpected error it shows a recovery screen with **Download my data**, which saves everything PulseTrack has stored before you try anything else.
 
 Service workers can retain earlier files during development. If an old version appears, unregister the service worker in browser developer tools and reload. Avoid clearing local storage unless you intend to remove your workout data.
 
@@ -138,9 +151,9 @@ React 18 · Vite 6 · Tailwind CSS 3 · React Router · Recharts · date-fns · 
 
 ## Development notes
 
-The app uses JavaScript and JSX. The existing `typecheck` command is a work in progress, with limited coverage and outstanding typing errors; it is not a passing release gate. Production builds use Vite. GitHub Actions runs the build and lint checks on pushes to `main` and on pull requests.
+The app uses JavaScript and JSX. The existing `typecheck` command is a work in progress, with limited coverage and outstanding typing errors; it is not a passing release gate. Production builds use Vite. GitHub Actions runs lint, the unit tests and the build on pushes to `main` and on pull requests.
 
-To contribute, keep changes focused, run the build and lint checks, and describe how you verified changes to workout logging or stored data. Report bugs and suggest improvements through [GitHub Issues](https://github.com/hadabalazs/PulseTrack/issues).
+To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md), keep changes focused, run the tests, lint and build, and describe how you verified changes to workout logging or stored data. Report bugs and suggest improvements through [GitHub Issues](https://github.com/hadabalazs/PulseTrack/issues).
 
 ### Medal assets and browser checks
 

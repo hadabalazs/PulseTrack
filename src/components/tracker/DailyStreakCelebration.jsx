@@ -1,33 +1,15 @@
-import { useEffect, useState } from "react";
-import { format } from "date-fns";
+import { useState } from "react";
+import { parseISO } from "date-fns";
+import { useToday } from "@/hooks/useToday";
 import { Flame, X } from "lucide-react";
 import { currentDailyStreak } from "@/lib/currentDailyStreak";
 
 export default function DailyStreakCelebration({ logs, sport }) {
-  const [today, setToday] = useState(() => new Date());
+  const todayKey = useToday();
   const [dismissed, setDismissed] = useState("");
 
-  useEffect(() => {
-    let timer;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      const now = new Date();
-      setToday(now);
-      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-      timer = window.setTimeout(refresh, midnight.getTime() - now.getTime());
-    };
-    refresh();
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, []);
-
-  const days = currentDailyStreak(logs, sport, today);
-  const key = `${sport}:${format(today, "yyyy-MM-dd")}:${days}`;
+  const days = currentDailyStreak(logs, sport, parseISO(todayKey));
+  const key = `${sport}:${todayKey}:${days}`;
   if (days < 2 || dismissed === key) return null;
 
   return (

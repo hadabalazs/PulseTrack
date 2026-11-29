@@ -1,6 +1,8 @@
 import { useState, useCallback } from "react";
 import { startOfWeek, format } from "date-fns";
 import { useStorageSync } from "@/lib/useStorageSync";
+import { readJSON, writeJSON } from "@/lib/storage";
+import { excludedWeekSet, toggleWeek } from "@/lib/excludedWeeks";
 
 const SETTINGS_KEY = "pulsetrack_app_settings";
 const DEFAULTS = {
@@ -11,19 +13,20 @@ const DEFAULTS = {
   weeklyDistanceGoals: {},
   workoutsChartRange: "12w",
   distanceChartRange: "12w",
+  // Monday keys (yyyy-MM-dd) of weeks left out of all-time averages, for every sport.
+  excludedWeeks: [],
 };
 
 function load() {
-  try {
-    const r = localStorage.getItem(SETTINGS_KEY);
-    if (!r) return DEFAULTS;
-    const parsed = JSON.parse(r);
-    return { ...DEFAULTS, ...parsed, weeklyDistanceGoals: migrateGoals(parsed.weeklyDistanceGoals) };
-  } catch {
-    return DEFAULTS;
-  }
+  const parsed = readJSON(SETTINGS_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULTS;
+  return {
+    ...DEFAULTS, ...parsed,
+    weeklyDistanceGoals: migrateGoals(parsed.weeklyDistanceGoals),
+    excludedWeeks: [...excludedWeekSet(parsed.excludedWeeks)].sort(),
+  };
 }
-function save(d) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(d)); }
+function save(d) { writeJSON(SETTINGS_KEY, d); }
 
 function migrateGoals(goals) {
   if (!goals) return {};
@@ -80,5 +83,13 @@ export function useAppSettings() {
     });
   }, []);
 
-  return { appSettings, updateSetting, setWeeklyGoal };
+  const toggleExcludedWeek = useCallback((weekKey) => {
+    setAppSettings(prev => {
+      const next = { ...prev, excludedWeeks: toggleWeek(prev.excludedWeeks, weekKey) };
+      save(next);
+      return next;
+    });
+  }, []);
+
+  return { appSettings, updateSetting, setWeeklyGoal, toggleExcludedWeek };
 }

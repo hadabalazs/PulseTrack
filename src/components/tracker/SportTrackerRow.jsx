@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, memo } from "react";
-import { format, startOfWeek, addDays, addWeeks, subWeeks, isSameDay } from "date-fns";
-import { X, ChevronDown, Check, Flame, Dumbbell, Ruler, Trophy } from "lucide-react";
+import { format, startOfWeek, addDays, addWeeks, subWeeks, isValid, parseISO } from "date-fns";
+import { X, ChevronDown, Check, Flame, Dumbbell, Ruler, Trophy, CalendarOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SETTLE_MS } from "@/components/tracker/SwipeableWeek";
@@ -11,8 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useSports } from "@/lib/useSports";
 import DailyStreakCelebration from "@/components/tracker/DailyStreakCelebration";
 import { useLongPress } from '@/hooks/useLongPress';
-import { sessionTapIntent } from '@/lib/sessionInteractions';
+import { sessionTapIntent, sessionsForDay } from '@/lib/sessionInteractions';
 import WeeklyMedalStrip from '@/components/medals/WeeklyMedalStrip';
+import { useToday } from '@/hooks/useToday';
+import { weekKey } from '@/lib/excludedWeeks';
 
 const CENTRE = -100 / 3;
 const EASE = "cubic-bezier(0.22, 0.61, 0.36, 1)";
@@ -74,9 +76,9 @@ const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days,
             date={day.date} interactive={interactive} onToggle={onToggle} onOptions={onOptions}
             style={day.isHighlighted && showSessionHighlights ? { outline: `2px solid ${sessionHighlightColor}`, outlineOffset: "-2px" } : undefined}
             aria-pressed={day.isCompleted}
-            aria-label={`${day.date}${day.isHighlighted ? ", highlighted session" : ""}${day.isRecord ? `, distance record: ${day.distance} metres` : ""}`}
+            aria-label={`${day.date}${day.count > 1 ? `, ${day.count} sessions` : ""}${day.isHighlighted ? ", highlighted session" : ""}${day.isRecord ? `, distance record: ${day.distance} metres` : ""}`}
             className={cn(
-              "flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition-colors duration-200",
+              "relative flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition-colors duration-200",
               day.isRecord
                 ? "bg-amber-400 text-amber-950 border-amber-500 shadow-sm shadow-amber-500/20"
                 : day.isCompleted
@@ -87,6 +89,7 @@ const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days,
           >
             <span className={cn("text-[10px] font-medium", day.isRecord ? "text-amber-950/80" : day.isCompleted ? "text-primary-foreground/80" : "text-muted-foreground")}>{day.name}</span>
             <span className={cn("text-sm font-bold", day.isRecord ? "text-amber-950" : day.isCompleted ? "text-primary-foreground" : "text-foreground")}>{day.dayNumber}</span>
+            {day.count > 1 && <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-foreground/85 text-background text-[9px] leading-none font-bold flex items-center justify-center" aria-hidden="true">×{day.count}</span>}
             {day.isRecord ? <Trophy className="w-4 h-4 text-amber-950" aria-hidden="true" /> : <div className={cn("w-4 h-4 rounded-md border-2 flex items-center justify-center", day.isCompleted ? "bg-primary-foreground/20 border-primary-foreground" : "border-muted-foreground/30")}>
               {day.isCompleted && <Check className="w-2.5 h-2.5 text-primary-foreground" strokeWidth={3} />}
             </div>}
@@ -94,7 +97,14 @@ const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days,
 
           {interactive && day.isCompleted && <button type="button" className="sr-only focus:not-sr-only focus:rounded-lg focus:p-1 focus:text-xs" onClick={e => onOptions(day.date, e.currentTarget)} aria-label={`Session options for ${day.date}`}>Options</button>}
 
-          {trackDistance && day.isCompleted && (
+          {trackDistance && day.count > 1 && (
+            <button type="button" disabled={!interactive} onClick={e => onOptions(day.date, e.currentTarget)}
+              aria-label={`Distances for ${day.count} sessions on ${day.date}`}
+              className="w-full text-center leading-none rounded-lg border bg-background distance-input text-muted-foreground tabular-nums truncate">
+              {day.distance != null ? day.distance : "m"}
+            </button>
+          )}
+          {trackDistance && day.count === 1 && (
             <input
               type="text"
               inputMode="numeric"
@@ -119,8 +129,9 @@ export default function SportTrackerRow({
   trackerSport, logs, addLog, removeLog, updateLog, currentWeekStart,
   onSportChange, onRemove, canRemove, isPrimary, trackDistance,
   showSessionHighlights, sessionHighlightColor, onSessionIntent, medals, onOpenMedals,
-  dragX = 0, phase = "idle",
+  excludedWeeks, dragX = 0, phase = "idle",
 }) {
+  const today = useToday();
   const isMobile = useIsMobile();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const draftValues = EMPTY_DRAFTS;
@@ -130,29 +141,33 @@ export default function SportTrackerRow({
 
   const recordIds = useMemo(() => new Set(distanceRecords(exerciseLogs).map(log => log.id)), [exerciseLogs]);
 
-  const logByDate = useMemo(() => {
+  // Several sessions of one sport can share a day; keep them oldest first.
+  const sessionsByDate = useMemo(() => {
     const m = {};
-    exerciseLogs.forEach(l => { m[logKey(l)] = l; });
+    exerciseLogs.forEach(l => { (m[logKey(l)] ??= []).push(l); });
+    for (const key of Object.keys(m)) if (m[key].length > 1) m[key] = sessionsForDay(m[key], sport, key);
     return m;
-  }, [exerciseLogs]);
+  }, [exerciseLogs, sport]);
 
   const daysFor = useCallback((weekStart) => Array.from({ length: 7 }, (_, i) => {
     const date = addDays(weekStart, i);
     const dateStr = format(date, "yyyy-MM-dd");
-    const log = logByDate[dateStr];
+    const sessions = sessionsByDate[dateStr] || [];
+    const log = sessions[0];
+    const distances = sessions.map(l => l.distance).filter(d => d != null);
     return {
       name: format(date, "EEE"),
       date: dateStr,
       dayNumber: format(date, "d"),
-      isCompleted: !!log,
+      isCompleted: sessions.length > 0,
+      count: sessions.length,
       logId: log?.id,
-      isHighlighted: !!log?.highlighted,
-      excludePayment: !!log?.excludePayment,
-      isRecord: !!log && recordIds.has(log.id),
-      isToday: isSameDay(date, new Date()),
-      distance: log?.distance ?? null,
+      isHighlighted: sessions.some(l => l.highlighted),
+      isRecord: sessions.some(l => recordIds.has(l.id)),
+      isToday: dateStr === today,
+      distance: sessions.length > 1 ? (distances.length ? distances.reduce((a, b) => a + b, 0) : null) : (log?.distance ?? null),
     };
-  }), [logByDate, recordIds]);
+  }), [sessionsByDate, recordIds, today]);
 
   const weeks = useMemo(
     () => [subWeeks(currentWeekStart, 1), currentWeekStart, addWeeks(currentWeekStart, 1)],
@@ -161,36 +176,42 @@ export default function SportTrackerRow({
 
   const weekDays = useMemo(() => weeks.map(daysFor), [weeks, daysFor]);
 
+  // Current weekly streak, counted back from this week (not the week being browsed).
   const streak = useMemo(() => {
     const weekSet = new Set();
     exerciseLogs.forEach(l => {
-      weekSet.add(format(startOfWeek(logDate(l), { weekStartsOn: 1 }), "yyyy-MM-dd"));
+      const date = logDate(l);
+      if (isValid(date)) weekSet.add(weekKey(date));
     });
     let count = 0;
-    let checkWeek = currentWeekStart;
+    let checkWeek = startOfWeek(parseISO(today), { weekStartsOn: 1 });
     if (!weekSet.has(format(checkWeek, "yyyy-MM-dd"))) checkWeek = subWeeks(checkWeek, 1);
     while (weekSet.has(format(checkWeek, "yyyy-MM-dd"))) { count++; checkWeek = subWeeks(checkWeek, 1); }
     return count;
-  }, [exerciseLogs, currentWeekStart]);
+  }, [exerciseLogs, today]);
+
+  const weekExcluded = !!excludedWeeks?.has(format(currentWeekStart, "yyyy-MM-dd"));
 
   const handleToggle = useCallback((dateStr, origin) => {
-    const existing = logByDate[dateStr];
-    const intent = sessionTapIntent(existing);
-    if (intent === 'confirm') onSessionIntent({ id: existing.id, mode: 'confirm', origin });
+    const sessions = sessionsByDate[dateStr] || [];
+    const existing = sessions[0];
+    const intent = sessionTapIntent(existing, undefined, sessions.length);
+    if (intent === 'confirm' || intent === 'options') onSessionIntent({ id: existing.id, mode: intent, origin });
     else if (intent === 'remove') removeLog(existing.id);
     else addLog(sport, dateStr);
-  }, [logByDate, removeLog, addLog, sport, onSessionIntent]);
+  }, [sessionsByDate, removeLog, addLog, sport, onSessionIntent]);
   const handleOptions = useCallback((dateStr, origin) => {
-    const existing = logByDate[dateStr];
+    const existing = sessionsByDate[dateStr]?.[0];
     if (existing) onSessionIntent({ id: existing.id, mode: 'options', origin });
-  }, [logByDate, onSessionIntent]);
+  }, [sessionsByDate, onSessionIntent]);
   // Persist by exact ID immediately: no delayed save can cross sports or survive removal.
+  // Days with several sessions edit each distance in the session options instead.
   const handleDistanceChange = useCallback((dateStr, raw) => {
     const cleaned = raw.replace(/[^\d]/g, "");
-    const log = logByDate[dateStr];
+    const sessions = sessionsByDate[dateStr] || [];
     const value = cleaned === '' ? null : Number(cleaned);
-    if (log && (value === null || Number.isFinite(value))) updateLog(log.id, { distance: value });
-  }, [updateLog, logByDate]);
+    if (sessions.length === 1 && (value === null || Number.isFinite(value))) updateLog(sessions[0].id, { distance: value });
+  }, [updateLog, sessionsByDate]);
 
   let trackTransform;
   if (phase === "next")      trackTransform = "translateX(-66.6667%)";
@@ -248,7 +269,10 @@ export default function SportTrackerRow({
       </div>
 
       <WeeklyMedalStrip medals={medals} sport={sport} weekStart={currentWeekStart} onOpen={onOpenMedals} />
-      <p className="text-[11px] text-muted-foreground">Hold a checked session for options.</p>
+      <p className="text-[11px] text-muted-foreground">Hold a checked session for options, including adding another session that day.</p>
+      {weekExcluded && (
+        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><CalendarOff className="w-3 h-3" aria-hidden="true" />This week is excluded from all-time averages.</p>
+      )}
 
       {trackDistance && currentDays.some(d => d.isCompleted) && (
         <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
