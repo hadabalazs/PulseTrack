@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import RangeSelector, { rangeCutoff } from "@/components/stats/RangeSelector";
 import { weeklyDistances } from "@/lib/weeklyDistances";
 import { logDate } from "@/lib/dates";
+import { logsForAverages } from "@/lib/excludedWeeks";
 
 function fmt(m) {
   if (m == null || isNaN(m) || m < 0) return "—";
@@ -63,7 +64,9 @@ function WeekCompareCard({ label, sessions, totalDist, avgDist, isCurrentWeek })
   );
 }
 
-export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRangeChange }) {
+const NO_WEEKS = new Set();
+
+export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRangeChange, excludedWeeks = NO_WEEKS }) {
   const today = format(new Date(), "yyyy-MM-dd");
   const logsWithDistance = useMemo(() => logs.filter((l) => {
     const date = logDate(l);
@@ -91,18 +94,27 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
     };
   }, [logsWithDistance, thisWeekStart, thisWeekEnd, lastWeekStart, lastWeekEnd, fourWeekStart]);
 
+  // Excluded weeks still count in totals and bests, but not in all-time averages.
+  const averagedLogs = useMemo(() => logsForAverages(logsWithDistance, excludedWeeks), [logsWithDistance, excludedWeeks]);
+
   const statsBySport = useMemo(() => {
     const map = {};
+    const entry = sport => (map[sport] ??= { total: 0, sessions: 0, best: 0, avgTotal: 0, avgSessions: 0 });
     logsWithDistance.forEach((l) => {
-      if (!map[l.exercise]) map[l.exercise] = { total: 0, sessions: 0, best: 0 };
-      map[l.exercise].total += l.distance;
-      map[l.exercise].sessions += 1;
-      if (l.distance > map[l.exercise].best) map[l.exercise].best = l.distance;
+      const s = entry(l.exercise);
+      s.total += l.distance;
+      s.sessions += 1;
+      if (l.distance > s.best) s.best = l.distance;
+    });
+    averagedLogs.forEach((l) => {
+      const s = entry(l.exercise);
+      s.avgTotal += l.distance;
+      s.avgSessions += 1;
     });
     return map;
-  }, [logsWithDistance]);
+  }, [logsWithDistance, averagedLogs]);
 
-  const weeklySummary = weeklyDistances(logsWithDistance, now);
+  const weeklySummary = weeklyDistances(logsWithDistance, now, excludedWeeks);
   const cutoff = rangeCutoff(weeklyRange);
   const weeklyData = weeklySummary.weeks
     .filter(week => !cutoff || week.date >= cutoff)
@@ -110,7 +122,9 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
 
   const totalDistance = logsWithDistance.reduce((s, l) => s + l.distance, 0);
   const bestSession = logsWithDistance.reduce((best, l) => (l.distance > best ? l.distance : best), 0);
-  const avgSession = logsWithDistance.length > 0 ? totalDistance / logsWithDistance.length : 0;
+  const averagedDistance = averagedLogs.reduce((s, l) => s + l.distance, 0);
+  const avgSession = averagedLogs.length > 0 ? averagedDistance / averagedLogs.length : 0;
+  const excludedNote = excludedWeeks.size ? "excl. weeks skipped" : null;
 
   if (logsWithDistance.length === 0) {
     return (
@@ -130,7 +144,7 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
         <div className="grid grid-cols-3 gap-2">
           <StatTile icon={TrendingUp} tone="primary" value={fmt(totalDistance)} label="Total" />
           <StatTile icon={Trophy} tone="emerald" value={fmt(bestSession)} label="Best Session" />
-          <StatTile icon={Zap} tone="purple" value={fmt(avgSession)} label="Avg / Session" sublabel="per session" />
+          <StatTile icon={Zap} tone="purple" value={fmt(avgSession)} label="Avg / Session" sublabel={excludedNote || "per session"} />
         </div>
       </div>
 
@@ -138,10 +152,10 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">All-Time Weekly Distance</p>
         <div className="grid grid-cols-3 gap-2">
           <StatTile icon={TrendingUp} tone="primary" value={fmt(weeklySummary.total)} label="Total Across Weeks" />
-          <StatTile icon={CalendarRange} tone="blue" value={fmt(weeklySummary.average)} label="Avg / Week" sublabel={`${weeklySummary.weeks.length} calendar weeks`} />
+          <StatTile icon={CalendarRange} tone="blue" value={fmt(weeklySummary.average)} label="Avg / Week" sublabel={`${weeklySummary.averagedWeeks} calendar week${weeklySummary.averagedWeeks !== 1 ? "s" : ""}`} />
           <StatTile icon={Trophy} tone="emerald" value={fmt(weeklySummary.best)} label="Best Week" />
         </div>
-        <p className="text-xs text-muted-foreground">Monday–Sunday weeks from your first distance entry through this week, including empty weeks. This week is counted so far.</p>
+        <p className="text-xs text-muted-foreground">Monday–Sunday weeks from your first distance entry through this week, including empty weeks. This week is counted so far.{excludedWeeks.size > 0 && " Weeks you excluded are left out of the average but still count in totals and bests."}</p>
       </div>
 
       <div className="space-y-2">
@@ -178,7 +192,7 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
           <div>
             {Object.entries(statsBySport).sort(([, a], [, b]) => b.total - a.total).map(([sport, s]) => (
               <div key={sport} className="flex items-center justify-between py-2.5 border-b last:border-0">
-                <div><p className="text-sm font-semibold">{sport}</p><p className="text-xs text-muted-foreground">{s.sessions} session{s.sessions !== 1 ? "s" : ""} · avg {fmt(s.total / s.sessions)}</p></div>
+                <div><p className="text-sm font-semibold">{sport}</p><p className="text-xs text-muted-foreground">{s.sessions} session{s.sessions !== 1 ? "s" : ""} · avg {s.avgSessions ? fmt(s.avgTotal / s.avgSessions) : "—"}</p></div>
                 <div className="text-right"><p className="text-sm font-bold">{fmt(s.total)}</p><p className="text-xs text-muted-foreground">best {fmt(s.best)}</p></div>
               </div>
             ))}
@@ -212,7 +226,7 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
                 <thead><tr className="text-muted-foreground"><th scope="col" className="text-left py-2">Week (Mon–Sun)</th><th scope="col" className="text-right py-2">Total distance</th></tr></thead>
                 <tbody>{[...weeklyData].reverse().map(week => (
                   <tr key={week.key} className="border-t">
-                    <td className="py-2">{format(week.date, "d MMM yyyy")} – {format(addDays(week.date, 6), "d MMM yyyy")}{week.key === format(thisWeekStart, "yyyy-MM-dd") ? " · so far" : ""}</td>
+                    <td className="py-2">{format(week.date, "d MMM yyyy")} – {format(addDays(week.date, 6), "d MMM yyyy")}{week.key === format(thisWeekStart, "yyyy-MM-dd") ? " · so far" : ""}{week.excluded ? " · excluded from averages" : ""}</td>
                     <td className="py-2 text-right font-semibold tabular-nums">{fmt(week.total)}</td>
                   </tr>
                 ))}</tbody>

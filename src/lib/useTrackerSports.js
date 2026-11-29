@@ -1,14 +1,24 @@
 import { useState, useCallback } from "react";
 import { useStorageSync } from "@/lib/useStorageSync";
+import { readJSON, writeJSON } from "@/lib/storage";
+
 const KEY = "pulsetrack_tracker_sports";
 const DEFAULT = [{ id: "primary", sport: "Swimming" }];
-function load() { try { const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : DEFAULT; } catch { return DEFAULT; } }
-function save(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+
+function load() {
+  const value = readJSON(KEY, DEFAULT);
+  const valid = Array.isArray(value) ? value.filter(s => s && typeof s.id === "string" && typeof s.sport === "string" && s.sport) : [];
+  return valid.length ? valid : DEFAULT;
+}
+
 export function useTrackerSports() {
-  const [trackerSports, setTrackerSports] = useState(() => load());
+  const [trackerSports, setTrackerSports] = useState(load);
   useStorageSync(KEY, useCallback(() => setTrackerSports(load()), []));
-  const addTrackerSport = useCallback((sport) => { setTrackerSports(prev => { const next = [...prev, { id: crypto?.randomUUID?.() || String(Date.now()), sport }]; save(next); return next; }); }, []);
-  const removeTrackerSport = useCallback((id) => { setTrackerSports(prev => { if (prev.length <= 1) return prev; const next = prev.filter(s => s.id !== id); save(next); return next; }); }, []);
-  const updateTrackerSport = useCallback((id, sport) => { setTrackerSports(prev => { const next = prev.map(s => s.id === id ? { ...s, sport } : s); save(next); return next; }); }, []);
+  const commit = useCallback((change) => {
+    setTrackerSports(prev => { const next = change(prev); if (next !== prev) writeJSON(KEY, next); return next; });
+  }, []);
+  const addTrackerSport = useCallback((sport) => commit(prev => [...prev, { id: crypto?.randomUUID?.() || String(Date.now()), sport }]), [commit]);
+  const removeTrackerSport = useCallback((id) => commit(prev => prev.length <= 1 ? prev : prev.filter(s => s.id !== id)), [commit]);
+  const updateTrackerSport = useCallback((id, sport) => commit(prev => prev.map(s => s.id === id ? { ...s, sport } : s)), [commit]);
   return { trackerSports, addTrackerSport, removeTrackerSport, updateTrackerSport };
 }

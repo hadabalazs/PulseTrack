@@ -1,5 +1,8 @@
 import { useState, useRef } from "react";
-import { useWorkoutLogs } from "@/lib/useWorkoutLogs";
+import { format } from "date-fns";
+import { useWorkoutLogs, LOGS_KEY } from "@/lib/useWorkoutLogs";
+import { sanitizeLogs, mergeLogs } from "@/lib/logValidation";
+import { writeJSON } from "@/lib/storage";
 import { useAppSettings } from "@/lib/useAppSettings";
 import { Button } from "@/components/ui/button";
 import { Trash2, Moon, Smartphone, Dumbbell, Download, Upload, CheckCircle, AlertCircle, Ruler, Share2 } from "lucide-react";
@@ -16,7 +19,7 @@ function Toggle({ checked, onChange, label }) {
 }
 
 function buildBackupFile(logs) {
-  const filename = `pulsetrack-backup-${new Date().toISOString().slice(0,10)}.json`;
+  const filename = `pulsetrack-backup-${format(new Date(), "yyyy-MM-dd")}.json`;
   const content = JSON.stringify(logs, null, 2);
   const blob = new Blob([content], { type: "application/json" });
   return { filename, content, blob };
@@ -71,16 +74,35 @@ export default function Settings() {
     const file=e.target.files?.[0]; if(!file)return;
     setImportStatus(null); setImportMessage("");
     const reader=new FileReader();
-    reader.onload=(ev)=>{try{const parsed=JSON.parse(ev.target.result);if(!Array.isArray(parsed))throw new Error("Invalid format");if(!parsed.every(l=>l.id&&l.exercise&&l.date))throw new Error("File contains invalid workout entries");setPendingLogs(parsed);setImportMode("choose");}catch(err){setImportStatus("error");setImportMessage(err.message||"Could not read the backup file.");}};
+    reader.onload=(ev)=>{
+      try{
+        const parsed=JSON.parse(ev.target.result);
+        if(!Array.isArray(parsed))throw new Error("This file isn't a PulseTrack backup (expected a list of workouts).");
+        const { logs: valid, skipped } = sanitizeLogs(parsed);
+        if(parsed.length>0&&valid.length===0)throw new Error("No valid workouts found. Each entry needs an id, a sport name and a YYYY-MM-DD date.");
+        setPendingLogs({ logs: valid, skipped });setImportMode("choose");
+      }catch(err){setImportStatus("error");setImportMessage(err instanceof SyntaxError?"Could not read the backup file.":err.message);}
+    };
     reader.readAsText(file); e.target.value="";
   };
 
   const handleImport = (mode) => {
     if(!pendingLogs)return;
-    const KEY="workout_tracker_logs";
-    if(mode==="replace"){localStorage.setItem(KEY,JSON.stringify(pendingLogs));setImportStatus("success");setImportMessage(`Restored ${pendingLogs.length} workout logs. Refreshing…`);}
-    else{const ids=new Set(logs.map(l=>l.id));const newLogs=pendingLogs.filter(l=>!ids.has(l.id));localStorage.setItem(KEY,JSON.stringify([...logs,...newLogs]));setImportStatus("success");setImportMessage(`Merged ${newLogs.length} new logs (${pendingLogs.length-newLogs.length} duplicates skipped). Refreshing…`);}
-    setPendingLogs(null);setImportMode(null);setTimeout(()=>window.location.reload(),1800);
+    const { logs: incoming, skipped: invalid } = pendingLogs;
+    const invalidNote = invalid ? ` ${invalid} invalid entr${invalid === 1 ? "y was" : "ies were"} ignored.` : "";
+    let saved, message;
+    if(mode==="replace"){
+      saved=writeJSON(LOGS_KEY,incoming);
+      message=`Restored ${incoming.length} workout logs.${invalidNote} Refreshing…`;
+    }else{
+      const merged=mergeLogs(logs,incoming);
+      saved=writeJSON(LOGS_KEY,merged.logs);
+      message=`Merged ${merged.added} new logs (${merged.skipped} already on this device skipped).${invalidNote} Refreshing…`;
+    }
+    setPendingLogs(null);setImportMode(null);
+    if(!saved){setImportStatus("error");setImportMessage("Couldn't save the restored logs. Browser storage may be full or unavailable.");return;}
+    setImportStatus("success");setImportMessage(message);
+    setTimeout(()=>window.location.reload(),1800);
   };
 
   return (
@@ -145,9 +167,9 @@ export default function Settings() {
         {shareStatus==="info"&&<div className="flex items-center gap-2 text-sm text-muted-foreground"><Download className="w-4 h-4 shrink-0"/>{shareMessage}</div>}
         {shareStatus==="error"&&<div className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="w-4 h-4 shrink-0"/>{shareMessage}</div>}
         {importMode==="choose"&&pendingLogs&&<div className="rounded-xl border bg-muted/40 p-4 space-y-3">
-          <p className="text-sm font-medium">Found <span className="text-foreground">{pendingLogs.length}</span> workout logs. How would you like to import?</p>
+          <p className="text-sm font-medium">Found <span className="text-foreground">{pendingLogs.logs.length}</span> workout logs{pendingLogs.skipped ? ` (${pendingLogs.skipped} invalid entries will be ignored)` : ""}. How would you like to import?</p>
           <div className="flex flex-wrap gap-2"><Button size="sm" onClick={()=>handleImport("merge")} className="select-none">Merge with existing</Button><Button size="sm" variant="destructive" onClick={()=>handleImport("replace")} className="select-none">Replace all data</Button><Button size="sm" variant="ghost" onClick={()=>{setPendingLogs(null);setImportMode(null);}} className="select-none">Cancel</Button></div>
-          <p className="text-xs text-muted-foreground"><strong>Merge</strong> keeps current logs and adds new ones.<br/><strong>Replace</strong> wipes current data and restores the backup.</p>
+          <p className="text-xs text-muted-foreground"><strong>Merge</strong> keeps current logs and adds backup sessions that aren't already on this device (matched by ID).<br/><strong>Replace</strong> wipes current data and restores the backup.</p>
         </div>}
         {importStatus==="success"&&<div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400"><CheckCircle className="w-4 h-4 shrink-0"/>{importMessage}</div>}
         {importStatus==="error"&&<div className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="w-4 h-4 shrink-0"/>{importMessage}</div>}

@@ -21,6 +21,7 @@ import { scopeForSport } from '@/lib/medals/catalog';
 import { useMedals } from '@/lib/useMedals';
 import MedalCollection from '@/components/medals/MedalCollection';
 import MedalFlow from '@/components/medals/MedalFlow';
+import { excludedWeekSet } from '@/lib/excludedWeeks';
 
 const chartTypes = [
   { key: "bar", label: "Bar", icon: BarChart3 },
@@ -39,6 +40,7 @@ export default function Stats() {
   const { settings: costSettings } = useCostTracker();
 
   const logs = useMemo(() => enrichLogs(rawLogs), [rawLogs]);
+  const excludedWeeks = useMemo(() => excludedWeekSet(appSettings.excludedWeeks), [appSettings.excludedWeeks]);
   const hasArchivedHistory = costSettings.sports.some(s => (s.history || []).length > 0);
 
   const allSports = useMemo(() => Array.from(new Set(logs.map(l => l.exercise))).sort(), [logs]);
@@ -76,7 +78,12 @@ export default function Stats() {
         )}
       </div>
 
-      <StatsCards logs={filteredLogs} />
+      <StatsCards logs={filteredLogs} excludedWeeks={excludedWeeks} />
+      {excludedWeeks.size > 0 && (
+        <p className="text-xs text-muted-foreground -mt-3">
+          {excludedWeeks.size} week{excludedWeeks.size !== 1 ? "s" : ""} excluded from all-time averages. Change this from a session's options on the tracker.
+        </p>
+      )}
       <MedalCollection awards={medals} scope={isFiltered ? scopeForSport(selectedSport) : 'all'} onOpen={setMedalTarget} />
       {medalTarget && <MedalFlow target={medalTarget} awards={medals} onClose={() => setMedalTarget(null)} />}
 
@@ -123,7 +130,7 @@ export default function Stats() {
       )}
 
       {appSettings.trackDistance && (
-        <DistanceStats logs={filteredLogs} weeklyRange={appSettings.distanceChartRange} onWeeklyRangeChange={(v) => updateSetting("distanceChartRange", v)} />
+        <DistanceStats logs={filteredLogs} excludedWeeks={excludedWeeks} weeklyRange={appSettings.distanceChartRange} onWeeklyRangeChange={(v) => updateSetting("distanceChartRange", v)} />
       )}
 
       {appSettings.trackDistance && (

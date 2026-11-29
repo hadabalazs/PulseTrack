@@ -1,5 +1,5 @@
-import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { CalendarCheck, BarChart3, Dumbbell, ChevronLeft } from "lucide-react";
+import { Outlet, Link, useLocation } from "react-router-dom";
+import { CalendarCheck, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -9,8 +9,6 @@ const navItems = [
 
 export default function AppLayout() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const isRoot = location.pathname === "/";
 
   return (
     <div className="min-h-screen bg-background">
@@ -20,19 +18,8 @@ export default function AppLayout() {
       >
         <div className="max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
           <div className="flex items-center gap-2.5">
-            {!isRoot && (
-              <button
-                onClick={() => navigate(-1)}
-                className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg hover:bg-muted transition-colors select-none"
-                aria-label="Go back"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-            )}
             <Link to="/" className="flex items-center gap-2.5 select-none">
-              <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
-                <Dumbbell className="w-5 h-5 text-primary-foreground" />
-              </div>
+              <img src="/icons/icon.svg" alt="" width="36" height="36" className="w-9 h-9 rounded-xl" />
               <span className="font-display text-lg font-bold tracking-tight">PulseTrack</span>
             </Link>
           </div>
@@ -74,9 +61,6 @@ export default function AppLayout() {
               <Link
                 key={item.path}
                 to={item.path}
-                onClick={() => {
-                  if (location.pathname !== item.path) navigate(item.path);
-                }}
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 flex-1 h-full text-xs font-medium transition-colors select-none",
                   isActive ? "text-primary" : "text-muted-foreground"

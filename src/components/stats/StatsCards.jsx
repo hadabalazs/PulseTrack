@@ -2,9 +2,12 @@ import { useMemo } from "react";
 import { startOfWeek, format } from "date-fns";
 import { logDate } from "@/lib/dates";
 import { recordStreaks } from "@/lib/recordStreaks";
+import { averageSessionsPerWeek } from "@/lib/excludedWeeks";
 import { Trophy, Flame, TrendingUp, Calendar } from "lucide-react";
 
-export default function StatsCards({ logs }) {
+const NO_WEEKS = new Set();
+
+export default function StatsCards({ logs, excludedWeeks = NO_WEEKS }) {
   const totalWorkouts = logs.length;
   const streaks = recordStreaks(logs);
 
@@ -15,7 +18,7 @@ export default function StatsCards({ logs }) {
       weeks.add(format(monday, "yyyy-MM-dd"));
     });
     const tw = weeks.size;
-    const avg = tw > 0 ? (totalWorkouts / tw).toFixed(1) : "0";
+    const avg = averageSessionsPerWeek(logs, excludedWeeks).toFixed(1);
 
     const exerciseCounts = {};
     logs.forEach((l) => {
@@ -24,7 +27,7 @@ export default function StatsCards({ logs }) {
     const top = Object.entries(exerciseCounts).sort((a, b) => b[1] - a[1])[0];
 
     return { totalWeeks: tw, avgPerWeek: avg, topExercise: top };
-  }, [logs, totalWorkouts]);
+  }, [logs, excludedWeeks]);
 
   const cards = [
     { label: "Total Workouts", value: totalWorkouts, icon: Trophy, color: "text-primary bg-primary/10" },

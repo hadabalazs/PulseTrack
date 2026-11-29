@@ -1,15 +1,62 @@
 import { useEffect, useRef } from 'react';
-import { format, parseISO } from 'date-fns';
+import { addDays, format, parseISO } from 'date-fns';
+import { Plus, Trash2 } from 'lucide-react';
 import Modal from '@/components/ui/dialog';
+import { weekKey } from '@/lib/excludedWeeks';
+import { sessionsForDay } from '@/lib/sessionInteractions';
 
-export default function SessionDialog({ target, logs, onClose, onOptions, updateLog, removeLog }) {
+function Option({ checked, onChange, title, children }) {
+  return (
+    <label className="flex items-center gap-3 p-4 cursor-pointer">
+      <input type="checkbox" className="h-5 w-5 shrink-0 accent-sky-500" checked={checked} onChange={e => onChange(e.target.checked)} />
+      <span><span className="font-medium block">{title}</span><span className="text-xs text-muted-foreground">{children}</span></span>
+    </label>
+  );
+}
+
+function SessionOptions({ log, updateLog }) {
+  return <>
+    <Option title="Highlight Session" checked={!!log.highlighted} onChange={value => updateLog(log.id, { highlighted: value })}>Mark this session with your highlight color.</Option>
+    <Option title="Exclude Payment" checked={!!log.excludePayment} onChange={value => updateLog(log.id, { excludePayment: value })}>Keep the workout, exclude its session payment.</Option>
+  </>;
+}
+
+function DistanceField({ log, updateLog }) {
+  return (
+    <label className="flex items-center justify-between gap-3 p-4 text-sm font-medium">
+      Distance (metres)
+      <input type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder="m"
+        value={log.distance != null ? String(log.distance) : ''}
+        onChange={e => { const cleaned = e.target.value.replace(/[^\d]/g, ''); updateLog(log.id, { distance: cleaned === '' ? null : Number(cleaned) }); }}
+        className="w-28 px-3 py-2 text-right rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary tabular-nums" />
+    </label>
+  );
+}
+
+export default function SessionDialog({ target, logs, onClose, onOptions, updateLog, removeLog, addLog, trackDistance, excludedWeeks, onToggleExcludedWeek }) {
   const cancelRef = useRef(null);
   const log = logs.find(entry => entry.id === target?.id);
   const confirming = target?.mode === 'confirm';
   useEffect(() => { if (target && !log) onClose(); }, [target, log, onClose]);
   useEffect(() => { if (confirming) cancelRef.current?.focus(); }, [confirming]);
   if (!log) return null;
-  const description = `${log.exercise} · ${format(parseISO(log.date.slice(0, 10)), 'EEEE, MMMM d, yyyy')}${log.distance != null ? ` · ${log.distance.toLocaleString()} m` : ''}`;
+  const dateKey = log.date.slice(0, 10);
+  const day = parseISO(dateKey);
+  const sessions = sessionsForDay(logs, log.exercise, dateKey);
+  const multiple = sessions.length > 1;
+  const week = weekKey(day);
+  const monday = parseISO(week);
+  const weekLabel = `${format(monday, 'MMM d')} – ${format(addDays(monday, 6), 'MMM d')}`;
+  const totalDistance = sessions.reduce((sum, s) => sum + (s.distance || 0), 0);
+  const description = `${log.exercise} · ${format(day, 'EEEE, MMMM d, yyyy')}${multiple ? ` · ${sessions.length} sessions` : ''}${multiple ? (totalDistance ? ` · ${totalDistance.toLocaleString()} m` : '') : (log.distance != null ? ` · ${log.distance.toLocaleString()} m` : '')}`;
+
+  // Keep the dialog open on a remaining session after removing one.
+  const removeSession = (id) => {
+    const next = sessions.find(s => s.id !== id);
+    if (next && id === target.id) onOptions({ ...target, id: next.id, mode: 'options' });
+    removeLog(id);
+  };
+
   return <Modal open onClose={onClose} title={confirming ? 'Do you want to uncheck the session?' : 'Session options'} description={description} returnFocus={target.origin} initialFocus={confirming ? cancelRef : undefined}>
     {confirming ? <>
       <p className="text-sm text-muted-foreground mb-5">Unchecking removes this session and its distance.</p>
@@ -19,10 +66,40 @@ export default function SessionDialog({ target, logs, onClose, onOptions, update
         <button type="button" className="rounded-xl border px-3 py-3 font-medium hover:bg-muted" onClick={() => onOptions({ ...target, mode: 'options' })}>Options</button>
       </div>
     </> : <>
-      <div className="divide-y border rounded-2xl overflow-hidden">
-        <label className="flex items-center gap-3 p-4 cursor-pointer"><input type="checkbox" className="h-5 w-5 accent-sky-500" checked={!!log.highlighted} onChange={e => updateLog(log.id, { highlighted: e.target.checked })} /><span><span className="font-medium block">Highlight Session</span><span className="text-xs text-muted-foreground">Mark this session with your highlight color.</span></span></label>
-        <label className="flex items-center gap-3 p-4 cursor-pointer"><input type="checkbox" className="h-5 w-5 accent-sky-500" checked={!!log.excludePayment} onChange={e => updateLog(log.id, { excludePayment: e.target.checked })} /><span><span className="font-medium block">Exclude Payment</span><span className="text-xs text-muted-foreground">Keep the workout, exclude its session payment.</span></span></label>
-      </div>
+      {multiple ? (
+        <div className="space-y-3">
+          {sessions.map((session, index) => (
+            <section key={session.id} className="border rounded-2xl overflow-hidden" aria-label={`Session ${index + 1}`}>
+              <div className="flex items-center justify-between px-4 py-2 bg-muted/40">
+                <h3 className="text-sm font-semibold">Session {index + 1}</h3>
+                <button type="button" onClick={() => removeSession(session.id)} aria-label={`Remove session ${index + 1}`}
+                  className="h-9 px-2 -mr-2 rounded-lg flex items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                  <Trash2 className="w-3.5 h-3.5" />Remove
+                </button>
+              </div>
+              <div className="divide-y">
+                {trackDistance && <DistanceField log={session} updateLog={updateLog} />}
+                <SessionOptions log={session} updateLog={updateLog} />
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="divide-y border rounded-2xl overflow-hidden"><SessionOptions log={log} updateLog={updateLog} /></div>
+      )}
+      {addLog && (
+        <button type="button" onClick={() => addLog(log.exercise, dateKey)}
+          className="mt-3 w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed text-sm font-medium text-muted-foreground hover:text-foreground hover:border-primary/40">
+          <Plus className="w-4 h-4" />Add another {log.exercise} session this day
+        </button>
+      )}
+      {onToggleExcludedWeek && (
+        <div className="mt-3 border rounded-2xl overflow-hidden">
+          <Option title="Exclude Week from Averages" checked={!!excludedWeeks?.has(week)} onChange={() => onToggleExcludedWeek(week)}>
+            Week of {weekLabel}, all sports. Still shown in stats, but left out of all-time averages.
+          </Option>
+        </div>
+      )}
       <p className="text-xs text-muted-foreground mt-3">Changes save automatically.</p>
       <button type="button" className="mt-5 w-full py-3 rounded-xl bg-primary text-primary-foreground font-medium" onClick={onClose}>Done</button>
     </>}
