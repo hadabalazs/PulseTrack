@@ -8,7 +8,6 @@ import { Link } from "react-router-dom";
 import StatsCards from "@/components/stats/StatsCards";
 import WorkoutChart from "@/components/stats/WorkoutChart";
 import ExerciseBreakdown from "@/components/stats/ExerciseBreakdown";
-import ExportButton from "@/components/stats/ExportButton";
 import MonthlyCalendar from "@/components/stats/MonthlyCalendar";
 import RecordHistory from "@/components/stats/RecordHistory";
 import DistanceStats from "@/components/stats/DistanceStats";
@@ -68,7 +67,6 @@ export default function Stats() {
             {isFiltered ? `Showing ${selectedSport} only` : "Your workout history at a glance"}
           </p>
         </div>
-        <ExportButton logs={filteredLogs} />
       </div>
 
       <div className="flex items-center justify-between gap-2">

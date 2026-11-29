@@ -1,13 +1,15 @@
 import { useState, useRef } from "react";
 import { format } from "date-fns";
-import { useWorkoutLogs, LOGS_KEY } from "@/lib/useWorkoutLogs";
-import { sanitizeLogs, mergeLogs } from "@/lib/logValidation";
-import { writeJSON } from "@/lib/storage";
+import { useWorkoutLogs } from "@/lib/useWorkoutLogs";
+import { buildBackup, parseBackup, planRestore } from "@/lib/backup";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
+import { readJSON, writeJSON } from "@/lib/storage";
 import { useAppSettings } from "@/lib/useAppSettings";
 import { Button } from "@/components/ui/button";
-import { Trash2, Moon, Smartphone, Dumbbell, Download, Upload, CheckCircle, AlertCircle, Ruler, Share2 } from "lucide-react";
+import { Trash2, Moon, Smartphone, Dumbbell, Download, Upload, CheckCircle, AlertCircle, Ruler, Share2, FileSpreadsheet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CustomSportsSettings from "@/components/settings/CustomSportsSettings";
+import ExportButton from "@/components/settings/ExportButton";
 
 function Toggle({ checked, onChange, label }) {
   return (
@@ -18,9 +20,16 @@ function Toggle({ checked, onChange, label }) {
   );
 }
 
+/** Snapshot of everything stored on this device, read fresh from storage. */
+function readStoredData() {
+  const data = {};
+  for (const [section, key] of Object.entries(STORAGE_KEYS)) data[section] = readJSON(key, null);
+  return data;
+}
+
 function buildBackupFile(logs) {
   const filename = `pulsetrack-backup-${format(new Date(), "yyyy-MM-dd")}.json`;
-  const content = JSON.stringify(logs, null, 2);
+  const content = JSON.stringify(buildBackup({ ...readStoredData(), logs }), null, 2);
   const blob = new Blob([content], { type: "application/json" });
   return { filename, content, blob };
 }
@@ -76,11 +85,7 @@ export default function Settings() {
     const reader=new FileReader();
     reader.onload=(ev)=>{
       try{
-        const parsed=JSON.parse(ev.target.result);
-        if(!Array.isArray(parsed))throw new Error("This file isn't a PulseTrack backup (expected a list of workouts).");
-        const { logs: valid, skipped } = sanitizeLogs(parsed);
-        if(parsed.length>0&&valid.length===0)throw new Error("No valid workouts found. Each entry needs an id, a sport name and a YYYY-MM-DD date.");
-        setPendingLogs({ logs: valid, skipped });setImportMode("choose");
+        setPendingLogs(parseBackup(JSON.parse(ev.target.result)));setImportMode("choose");
       }catch(err){setImportStatus("error");setImportMessage(err instanceof SyntaxError?"Could not read the backup file.":err.message);}
     };
     reader.readAsText(file); e.target.value="";
@@ -88,19 +93,18 @@ export default function Settings() {
 
   const handleImport = (mode) => {
     if(!pendingLogs)return;
-    const { logs: incoming, skipped: invalid } = pendingLogs;
+    const invalid = pendingLogs.skipped;
     const invalidNote = invalid ? ` ${invalid} invalid entr${invalid === 1 ? "y was" : "ies were"} ignored.` : "";
-    let saved, message;
-    if(mode==="replace"){
-      saved=writeJSON(LOGS_KEY,incoming);
-      message=`Restored ${incoming.length} workout logs.${invalidNote} Refreshing…`;
-    }else{
-      const merged=mergeLogs(logs,incoming);
-      saved=writeJSON(LOGS_KEY,merged.logs);
-      message=`Merged ${merged.added} new logs (${merged.skipped} already on this device skipped).${invalidNote} Refreshing…`;
-    }
+    const { writes, added, skipped } = planRestore(mode, pendingLogs, { ...readStoredData(), logs });
+    const saved = Object.entries(writes).every(([section, value]) => writeJSON(STORAGE_KEYS[section], value));
+    const settingsNote = mode === "replace"
+      ? (pendingLogs.settings ? " Settings restored." : " This backup has no settings, so yours were kept.")
+      : (pendingLogs.settings ? " Custom sports and excluded weeks were combined; other settings kept." : "");
+    const message = mode === "replace"
+      ? `Restored ${added} workout logs.${settingsNote}${invalidNote} Refreshing…`
+      : `Merged ${added} new logs (${skipped} already on this device skipped).${settingsNote}${invalidNote} Refreshing…`;
     setPendingLogs(null);setImportMode(null);
-    if(!saved){setImportStatus("error");setImportMessage("Couldn't save the restored logs. Browser storage may be full or unavailable.");return;}
+    if(!saved){setImportStatus("error");setImportMessage("Couldn't save the restored data. Browser storage may be full or unavailable.");return;}
     setImportStatus("success");setImportMessage(message);
     setTimeout(()=>window.location.reload(),1800);
   };
@@ -153,26 +157,34 @@ export default function Settings() {
       <div className="rounded-2xl bg-card border p-6 space-y-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/30 flex items-center justify-center shrink-0"><Download className="w-5 h-5 text-blue-500"/></div>
-          <div className="flex-1"><h3 className="font-display font-semibold">Backup & Restore</h3><p className="text-sm text-muted-foreground mt-1">Download your logs for safekeeping, or restore from a previous backup.</p></div>
+          <div className="flex-1"><h3 className="font-display font-semibold">Backup & Restore</h3><p className="text-sm text-muted-foreground mt-1">Back up your workouts and all settings, or restore them on another device or app install.</p></div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={handleShareBackup} className="select-none"><Share2 className="w-4 h-4 mr-2"/>Share Backup</Button>
           <Button variant="outline" onClick={handleExportData} className="select-none"><Download className="w-4 h-4 mr-2"/>Download Backup</Button>
           <Button variant="outline" onClick={()=>fileInputRef.current?.click()} className="select-none"><Upload className="w-4 h-4 mr-2"/>Restore from Backup</Button>
-          <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={handleFileSelect}/>
+          <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" onChange={handleFileSelect}/>
         </div>
         <p className="text-xs text-muted-foreground -mt-1">
-          <strong>Share Backup</strong> opens your device's share sheet so you can send the file to yourself by email, Messages, or any app.
+          Backups include workouts, preferences, weekly goals, excluded weeks, subscription costs, tracker sports and custom sports. <strong>Share Backup</strong> opens your device's share sheet so you can send the file to yourself.
         </p>
         {shareStatus==="info"&&<div className="flex items-center gap-2 text-sm text-muted-foreground"><Download className="w-4 h-4 shrink-0"/>{shareMessage}</div>}
         {shareStatus==="error"&&<div className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="w-4 h-4 shrink-0"/>{shareMessage}</div>}
         {importMode==="choose"&&pendingLogs&&<div className="rounded-xl border bg-muted/40 p-4 space-y-3">
-          <p className="text-sm font-medium">Found <span className="text-foreground">{pendingLogs.logs.length}</span> workout logs{pendingLogs.skipped ? ` (${pendingLogs.skipped} invalid entries will be ignored)` : ""}. How would you like to import?</p>
+          <p className="text-sm font-medium">Found <span className="text-foreground">{pendingLogs.logs.length}</span> workout logs{pendingLogs.settings ? " and settings" : ""}{pendingLogs.skipped ? ` (${pendingLogs.skipped} invalid entries will be ignored)` : ""}. How would you like to import?</p>
           <div className="flex flex-wrap gap-2"><Button size="sm" onClick={()=>handleImport("merge")} className="select-none">Merge with existing</Button><Button size="sm" variant="destructive" onClick={()=>handleImport("replace")} className="select-none">Replace all data</Button><Button size="sm" variant="ghost" onClick={()=>{setPendingLogs(null);setImportMode(null);}} className="select-none">Cancel</Button></div>
-          <p className="text-xs text-muted-foreground"><strong>Merge</strong> keeps current logs and adds backup sessions that aren't already on this device (matched by ID).<br/><strong>Replace</strong> wipes current data and restores the backup.</p>
+          <p className="text-xs text-muted-foreground"><strong>Merge</strong> keeps everything here and adds backup sessions that aren't already on this device (matched by ID){pendingLogs.settings ? ", plus any custom sports and excluded weeks" : ""}.<br/><strong>Replace</strong> wipes current workouts and restores the backup{pendingLogs.settings ? ", including its settings" : " (settings here are kept: this older backup has none)"}.</p>
         </div>}
         {importStatus==="success"&&<div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400"><CheckCircle className="w-4 h-4 shrink-0"/>{importMessage}</div>}
         {importStatus==="error"&&<div className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="w-4 h-4 shrink-0"/>{importMessage}</div>}
+      </div>
+
+      <div className="rounded-2xl bg-card border p-6 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center shrink-0"><FileSpreadsheet className="w-5 h-5 text-emerald-500"/></div>
+          <div className="flex-1"><h3 className="font-display font-semibold">Export to Excel</h3><p className="text-sm text-muted-foreground mt-1">Download all {logs.length} workout{logs.length!==1?"s":""} as a spreadsheet (sport, date, day, distance). This is for viewing only and can't be restored.</p></div>
+        </div>
+        <ExportButton logs={logs} />
       </div>
 
       <div className="rounded-2xl bg-card border border-destructive/20 p-6 space-y-4">

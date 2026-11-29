@@ -21,7 +21,7 @@ PulseTrack is a responsive React app that keeps your workout history in your bro
 - **Weekly distance goals** — set goals per sport, with goal history used for past weeks.
 - **Subscription cost tracker** — compare cost per session, follow break-even progress, and archive subscription periods while keeping lifetime statistics.
 - **Progress dashboard** — explore workout charts, a monthly calendar, and exercise breakdowns with sport and date-range filters.
-- **Workout export and restore** — download or share workout logs as JSON, merge or replace logs from a backup, and export an Excel-readable `.xls` table.
+- **Backup, restore and Excel export** (in Settings) — download or share a JSON backup of your workouts and all settings, restore it on another device or a fresh app install, and export an Excel-readable `.xls` table of your workouts.
 - **Mobile-friendly PWA** — home-screen installation where supported, cached offline access, and dark mode that follows your system.
 
 ## Quick start
@@ -102,7 +102,11 @@ Data is stored in your browser's `localStorage`, separately for each site origin
 | `pulsetrack_tracker_sports` | Sports displayed on the tracker |
 | `pulsetrack_custom_sports` | Custom sports added in Settings |
 
-**JSON backups contain workout logs only.** Preferences, goal history, subscriptions, tracker sports, and custom sport lists are not included. In Settings, **Merge** adds backup logs whose IDs are not already on the device; **Replace** replaces the workout log list. Entries with a missing ID, sport or valid `YYYY-MM-DD` date are ignored on restore and on load, so a damaged backup cannot stop the app from opening. **Clear All Data** currently clears workout logs only.
+**JSON backups contain everything:** workout logs, preferences, weekly goal history, excluded weeks, subscriptions, tracker sports and custom sports. Use them to move to a new device or a new home-screen install (each install starts with empty storage).
+
+In Settings, **Replace** restores the backup's workouts and settings. **Merge** keeps what is on the device, adds backup workouts whose IDs aren't already there, and combines custom sports and excluded weeks; other settings stay as they are. Older logs-only backups (a plain list of workouts) still restore; with those, your current settings are kept. Entries with a missing ID, sport or valid `YYYY-MM-DD` date are ignored on restore and on load, so a damaged backup cannot stop the app from opening.
+
+The Excel export (`.xls`: sport, date, day and distance) is for viewing in a spreadsheet only; it can't be restored. **Clear All Data** currently clears workout logs only.
 
 Clearing browser site data removes the stored data. Moving to another domain or browser does not transfer it. Keep backups of workout logs you want to retain.
 

@@ -1,8 +1,9 @@
 import { useState, useCallback } from "react";
 import { useStorageSync } from "@/lib/useStorageSync";
 import { readJSON, writeJSON } from "@/lib/storage";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 
-const KEY = "pulsetrack_tracker_sports";
+const KEY = STORAGE_KEYS.trackerSports;
 const DEFAULT = [{ id: "primary", sport: "Swimming" }];
 
 function load() {

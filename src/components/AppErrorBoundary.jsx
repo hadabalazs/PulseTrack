@@ -1,11 +1,10 @@
 import { Component } from "react";
-
-const STORAGE_KEYS = ["workout_tracker_logs", "pulsetrack_app_settings", "pulsetrack_cost_tracker", "pulsetrack_tracker_sports", "pulsetrack_custom_sports"];
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 
 /** Download everything PulseTrack has stored, untouched, so nothing is lost while recovering. */
 function downloadRawData() {
   const data = {};
-  for (const key of STORAGE_KEYS) {
+  for (const key of Object.values(STORAGE_KEYS)) {
     try { data[key] = localStorage.getItem(key); } catch { data[key] = null; }
   }
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));

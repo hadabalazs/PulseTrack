@@ -3,8 +3,9 @@ import { startOfWeek, format } from "date-fns";
 import { useStorageSync } from "@/lib/useStorageSync";
 import { readJSON, writeJSON } from "@/lib/storage";
 import { excludedWeekSet, toggleWeek } from "@/lib/excludedWeeks";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 
-const SETTINGS_KEY = "pulsetrack_app_settings";
+const SETTINGS_KEY = STORAGE_KEYS.appSettings;
 const DEFAULTS = {
   trackDistance: false,
   showSessionHighlights: true,

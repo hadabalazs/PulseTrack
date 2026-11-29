@@ -59,6 +59,8 @@ Key modules:
 | --- | --- |
 | `lib/useWorkoutLogs.js` | Workout log state + persistence (`workout_tracker_logs`) |
 | `lib/logValidation.js` | `sanitizeLogs`, `isValidLogDate`, `mergeLogs` — used on load and on backup restore |
+| `lib/storageKeys.js` | `STORAGE_KEYS`: the one list of localStorage keys (hooks, backup, error screen all use it) |
+| `lib/backup.js` | Backup file format: `buildBackup`, `parseBackup` (v1 array or v2 object), `planRestore` (replace / merge) |
 | `lib/storage.js` | `readJSON` / `writeJSON` — **always** use these; `writeJSON` never throws and toasts on failure |
 | `lib/useStorageSync.js` | Reload state when another tab changes or clears storage |
 | `lib/useAppSettings.js` | Preferences, weekly goal history, `excludedWeeks` |
@@ -82,7 +84,8 @@ Key modules:
 Rules:
 
 - **Several sessions of the same sport on the same day are valid** (e.g. two swims). Never deduplicate by sport + date. Use `sessionsForDay` to list them. The tracker day cell stays the same size and shows `N×` in place of the checkmark, with one distance input per session stacked below; the Options dialog edits each session.
-- Backup **merge** skips only logs whose `id` already exists.
+- **Backups** (Settings) are `{ app: "PulseTrack", version: 2, exportedAt, logs, settings: { appSettings, costTracker, trackerSports, customSports } }`. Version 1 backups are a bare array of logs and must keep restoring. When you add a new storage key, add it to `STORAGE_KEYS` so it is backed up, and decide how `planRestore` merges it.
+- Restore **replace** overwrites logs and every settings section present in the file. **Merge** adds logs whose `id` isn't present and unions custom sports and excluded weeks; other settings are left alone.
 - Logs are validated on load (`loadLogs` → `sanitizeLogs`). Anything with an invalid date, missing id or non-string sport is dropped rather than crashing the app.
 - Adding a field: give it a default in the loader so old data keeps working. Never rename or remove a stored key without a migration.
 - Medals are computed from logs on every render; don't store them.
