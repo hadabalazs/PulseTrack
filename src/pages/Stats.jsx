@@ -22,6 +22,7 @@ import { useMedals } from '@/lib/useMedals';
 import MedalCollection from '@/components/medals/MedalCollection';
 import MedalFlow from '@/components/medals/MedalFlow';
 import { excludedWeekSet } from '@/lib/excludedWeeks';
+import ExcludedWeeks from '@/components/stats/ExcludedWeeks';
 
 const chartTypes = [
   { key: "bar", label: "Bar", icon: BarChart3 },
@@ -36,7 +37,7 @@ export default function Stats() {
   const { logs: rawLogs } = useWorkoutLogs();
   const [medalTarget, setMedalTarget] = useState(null);
   const medals = useMedals(rawLogs);
-  const { appSettings, updateSetting, setWeeklyGoal } = useAppSettings();
+  const { appSettings, updateSetting, setWeeklyGoal, toggleExcludedWeek } = useAppSettings();
   const { settings: costSettings } = useCostTracker();
 
   const logs = useMemo(() => enrichLogs(rawLogs), [rawLogs]);
@@ -79,11 +80,7 @@ export default function Stats() {
       </div>
 
       <StatsCards logs={filteredLogs} excludedWeeks={excludedWeeks} />
-      {excludedWeeks.size > 0 && (
-        <p className="text-xs text-muted-foreground -mt-3">
-          {excludedWeeks.size} week{excludedWeeks.size !== 1 ? "s" : ""} excluded from all-time averages. Change this from a session's options on the tracker.
-        </p>
-      )}
+      <ExcludedWeeks weeks={appSettings.excludedWeeks} onRemove={toggleExcludedWeek} />
       <MedalCollection awards={medals} scope={isFiltered ? scopeForSport(selectedSport) : 'all'} onOpen={setMedalTarget} />
       {medalTarget && <MedalFlow target={medalTarget} awards={medals} onClose={() => setMedalTarget(null)} />}
 
