@@ -89,8 +89,9 @@ export default function SessionDialog({ target, logs, onClose, onOptions, update
       )}
       {addLog && (
         <button type="button" onClick={() => addLog(log.exercise, dateKey)}
-          className="mt-3 w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed text-sm font-medium text-muted-foreground hover:text-foreground hover:border-primary/40">
-          <Plus className="w-4 h-4" />Add another {log.exercise} session this day
+          className="mt-3 w-full min-h-12 flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-primary/30 bg-primary/10 text-sm font-semibold text-primary shadow-sm transition hover:bg-primary/15 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span className="w-6 h-6 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center" aria-hidden="true"><Plus className="w-4 h-4" strokeWidth={2.5} /></span>
+          <span>Add another {log.exercise} session this day</span>
         </button>
       )}
       {onToggleExcludedWeek && (
