@@ -7,8 +7,8 @@ const onlyScope = key => scope => scope === key;
 const allSports = onlyScope('all');
 const listedDistanceScopes = new Set(Object.keys(DISTANCE_TIERS).map(scopeForSport));
 
-// `first` is any medal in the series; `scope` picks its levels and metals;
-// `counts` decides which earned scopes count towards it on the guide.
+// `first` is any medal in the series (or a list of one-off medals shown together);
+// `scope` picks its levels and metals; `counts` decides which earned scopes count towards it.
 const series = (first, { label, scope = 'all', counts = allSports } = {}) => ({ first, label, scope, counts });
 
 /** Every medal that can be unlocked, grouped the way the guide shows them. */
@@ -28,7 +28,7 @@ export const GUIDE_SECTIONS = [
   { id: 'football', title: 'Football', series: [series('football-10', { label: 'Sessions played', scope: scopeForSport(FOOTBALL), counts: onlyScope(scopeForSport(FOOTBALL)) }), series('football-hattrick', { scope: scopeForSport(FOOTBALL), counts: onlyScope(scopeForSport(FOOTBALL)) })] },
   {
     id: 'special', title: 'Special',
-    series: [series('double-session', { counts: anySport }), series('multi-sport-day'), series('fresh-start'), series('earth-day'), series('first-year'), series('return')],
+    series: [series('double-session', { label: 'Same sport, one day', counts: anySport }), series(['multi-sport-day', 'fresh-start', 'earth-day', 'first-year', 'return'], { label: 'One-off medals' })],
   },
 ];
 
@@ -42,7 +42,7 @@ export function medalGuide(awards) {
   const sections = GUIDE_SECTIONS.map(section => ({
     ...section,
     series: section.series.map(entry => {
-      const levels = medalLevels(entry.first, entry.scope).map(definition => {
+      const levels = [entry.first].flat().flatMap(id => medalLevels(id, entry.scope)).map(definition => {
         const count = groups.filter(group => group.definition.id === definition.id && entry.counts(group.scopeKey)).reduce((sum, group) => sum + group.count, 0);
         total++;if (count) unlocked++;
         return { definition, count };
