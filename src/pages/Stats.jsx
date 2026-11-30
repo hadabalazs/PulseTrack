@@ -21,6 +21,7 @@ import { useMedals } from '@/lib/useMedals';
 import MedalCollection from '@/components/medals/MedalCollection';
 import MedalFlow from '@/components/medals/MedalFlow';
 import { excludedWeekSet } from '@/lib/excludedWeeks';
+import { ownValue } from "@/lib/objects";
 
 const chartTypes = [
   { key: "bar", label: "Bar", icon: BarChart3 },
@@ -55,7 +56,7 @@ export default function Stats() {
   );
 
   const isFiltered = selectedSport !== "all";
-  const goalHistory = (appSettings.weeklyDistanceGoals || {})[selectedSport] || [];
+  const goalHistory = ownValue(appSettings.weeklyDistanceGoals, selectedSport) || [];
 
   return (
     <div className="space-y-6">

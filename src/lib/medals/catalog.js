@@ -1,3 +1,4 @@
+import { ownValue } from '../objects.js';
 export const FAMILY_LABELS = { weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly', lifetime: 'Lifetime', special: 'Special', streaks: 'Streaks' };
 const definitions = [];
 function add(id, title, family, rule, recipe, value = null, extra = {}) {
@@ -23,7 +24,7 @@ for (const value of [3, 5, 8]) add(`explore-${value}`, 'Sport Explorer', 'lifeti
 export const DISTANCE_TIERS = { Running: [25, 100, 500, 1000], Walking: [25, 100, 500, 1000], Cycling: [100, 500, 1000, 5000], Swimming: [5, 25, 100, 250] };
 // Every other sport (Football, custom sports…) uses one general distance ladder.
 export const GENERIC_DISTANCE_TIERS = [10, 50, 100, 500];
-export const distanceTiersFor = sport => DISTANCE_TIERS[sport] || GENERIC_DISTANCE_TIERS;
+export const distanceTiersFor = sport => ownValue(DISTANCE_TIERS, sport) || GENERIC_DISTANCE_TIERS;
 for (const value of [...new Set([...Object.values(DISTANCE_TIERS), GENERIC_DISTANCE_TIERS].flat())].sort((a, b) => a - b)) add(`distance-${value}`, 'Going the Distance', 'lifetime', `${value.toLocaleString()} cumulative kilometres in this sport.`, 'distance', value);
 // Football has its own collection: matches played, and a hat-trick of matches in one week.
 export const FOOTBALL = 'Football';

@@ -98,7 +98,7 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
   const averagedLogs = useMemo(() => logsForAverages(logsWithDistance, excludedWeeks), [logsWithDistance, excludedWeeks]);
 
   const statsBySport = useMemo(() => {
-    const map = {};
+    const map = Object.create(null); // keyed by sport name
     const entry = sport => (map[sport] ??= { total: 0, sessions: 0, best: 0, avgTotal: 0, avgSessions: 0 });
     logsWithDistance.forEach((l) => {
       const s = entry(l.exercise);

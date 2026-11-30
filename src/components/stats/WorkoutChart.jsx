@@ -31,7 +31,7 @@ export default function WorkoutChart({ logs, chartType, selectedSport = "all", a
     scoped.forEach(l => {
       const monday = startOfWeek(logDate(l), { weekStartsOn: 1 });
       const key = format(monday,"yyyy-MM-dd");
-      if (!weekMap[key]) weekMap[key] = { week: format(monday,"MMM d") };
+      if (!weekMap[key]) weekMap[key] = Object.assign(Object.create(null), { week: format(monday,"MMM d") }); // keyed by sport name
       weekMap[key][l.exercise] = (weekMap[key][l.exercise]||0)+1;
     });
     const sortedData = Object.entries(weekMap).sort(([a],[b])=>a.localeCompare(b)).map(([,v])=>v);

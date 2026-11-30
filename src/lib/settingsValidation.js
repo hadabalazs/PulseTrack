@@ -1,4 +1,5 @@
 import { isValidLogDate } from "./logValidation.js";
+import { setOwn } from "./objects.js";
 
 const isObject = value => !!value && typeof value === "object" && !Array.isArray(value);
 const dayOrEmpty = value => (isValidLogDate(value) ? value.slice(0, 10) : "");
@@ -16,7 +17,7 @@ export function cleanGoalHistories(goals) {
   const out = {};
   for (const [sport, value] of Object.entries(goals)) {
     if (typeof value === "number") {
-      if (Number.isFinite(value) && value > 0) out[sport] = [{ value, effectiveFrom: "2000-01-03" }];
+      if (Number.isFinite(value) && value > 0) setOwn(out, sport, [{ value, effectiveFrom: "2000-01-03" }]);
       continue;
     }
     if (!Array.isArray(value)) continue;
@@ -24,7 +25,7 @@ export function cleanGoalHistories(goals) {
       .filter(h => isObject(h) && typeof h.value === "number" && Number.isFinite(h.value) && h.value > 0 && isValidLogDate(h.effectiveFrom))
       .map(h => ({ ...h, effectiveFrom: h.effectiveFrom.slice(0, 10) }))
       .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
-    if (history.length) out[sport] = history;
+    if (history.length) setOwn(out, sport, history);
   }
   return out;
 }

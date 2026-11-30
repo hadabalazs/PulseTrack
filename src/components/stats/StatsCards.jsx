@@ -20,7 +20,7 @@ export default function StatsCards({ logs, excludedWeeks = NO_WEEKS }) {
     const tw = weeks.size;
     const avg = averageSessionsPerWeek(logs, excludedWeeks).toFixed(1);
 
-    const exerciseCounts = {};
+    const exerciseCounts = Object.create(null); // keyed by sport name
     logs.forEach((l) => {
       exerciseCounts[l.exercise] = (exerciseCounts[l.exercise] || 0) + 1;
     });
