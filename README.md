@@ -130,7 +130,9 @@ Medals come in five metals, from easiest to rarest: Bronze, Silver, Gold, Platin
 | Distance, every other sport (km) | 10 | 50 | 100 | 500 | |
 | Football sessions played | 10 | 25 | 50 | 100 | |
 
-Single medals: Mix It Up (3 sports in a week, Silver), Explore More (4 sports in a month, Silver), All Seasons (a workout every month of a year, Gold), Hat-Trick Week (3 football sessions in a week, Silver), Double Session (2+ sessions of one sport on one day, Silver), Multi-Sport Day (2+ different sports on one day, Bronze), Fresh Start (January 1), Earth Day (April 22), Back in Motion (after 14+ days off), Your First Year (first-workout anniversary week, Silver).
+Single medals: Mix It Up (3 sports in a week, Silver), Explore More (4 sports in a month, Silver), All Seasons (a workout every month of a year, Gold), Hat-Trick Week (3 football sessions in a week, Silver), Double Session (2+ sessions of one sport on one day, Gold), Multi-Sport Day (2+ different sports on one day, Silver), Fresh Start (January 1), Earth Day (April 22), Back in Motion (after 14+ days off), Your First Year (first-workout anniversary week, Silver).
+
+**See all medals you can unlock**, at the bottom of the medal collection, opens a page (`/medals`) listing every medal with what it takes and whether you have it. In a browser it opens in a new tab; in the installed app it opens inside the app, because an installed app's data isn't shared with the browser on every platform.
 
 Weekly and monthly streaks require at least one workout in each period. Weekly and monthly streaks require at least one workout in each period. They are evaluated for each sport and across all sports; each threshold is awarded once per uninterrupted run and can repeat after a gap. Existing history is included. The Stats collection previews the four most recent unlocked medals and counts without explanatory copy. It follows the Stats sport filter and otherwise shows aggregate all-sport awards only. Opening the collection preserves that scope and displays the full continuous list; its sport filter can reveal other collections.
 
