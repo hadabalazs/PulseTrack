@@ -60,7 +60,7 @@ Key modules:
 | `lib/useWorkoutLogs.js` | Workout log state + persistence (`workout_tracker_logs`) |
 | `lib/logValidation.js` | `sanitizeLogs`, `isValidLogDate`, `mergeLogs` — used on load and on backup restore |
 | `lib/storageKeys.js` | `STORAGE_KEYS`: the one list of localStorage keys (hooks, backup, error screen all use it) |
-| `lib/backup.js` | Backup file format: `buildBackup`, `parseBackup` (v1 array or v2 object), `planRestore` (replace / merge) |
+| `lib/backup.js` | Backup file format: `buildBackup`, `parseBackup` (v1 array or v2 object), `planRestore` (replace / merge), `applyWrites` (all-or-nothing restore) |
 | `lib/storage.js` | `readJSON` / `writeJSON` — **always** use these; `writeJSON` never throws and toasts on failure |
 | `lib/useStorageSync.js` | Reload state when another tab changes or clears storage |
 | `lib/useAppSettings.js` | Preferences, weekly goal history, `excludedWeeks` |
