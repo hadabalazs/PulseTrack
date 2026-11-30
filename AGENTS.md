@@ -100,6 +100,7 @@ Rules:
 
 - **Dates:** store and compare local calendar days as `"yyyy-MM-dd"` strings built with `date-fns` `format`. Never use `toISOString().slice(0, 10)` for a user's date — it is UTC and is off by a day for part of every day in non-UTC timezones. Weeks run Monday–Sunday (`weekStartsOn: 1`).
 - **Writes:** go through `writeJSON` inside the state updater pattern already used by the hooks. Don't call `localStorage.setItem` directly.
+- **Objects keyed by sport name:** sport names are user text, and names like `constructor` or `__proto__` are built into every plain object. Read with `ownValue` and write with `setOwn` (`lib/objects.js`), or use a `Map` / `Object.create(null)`.
 - **Generated HTML** (e.g. the Excel export) must pass user text through `escapeHtml`.
 - **Money inputs** go through `cleanMoney`. Currency is AED and is hard-coded.
 - **Service worker** (`public/sw.js`): hashed `/assets/*` are cache-first and pruned when a new build's `index.html` arrives; medal images are stale-while-revalidate; everything else is network-first. Bump `CACHE_NAME` only when the strategy itself changes.

@@ -24,7 +24,7 @@ const CustomTooltip = ({ active, payload }) => {
 
 export default function ExerciseBreakdown({ logs }) {
   const data = useMemo(() => {
-    const counts = {};
+    const counts = Object.create(null); // keyed by sport name
     logs.forEach((l) => {
       counts[l.exercise] = (counts[l.exercise] || 0) + 1;
     });

@@ -5,6 +5,7 @@ import { readJSON, writeJSON } from "@/lib/storage";
 import { excludedWeekSet, toggleWeek } from "@/lib/excludedWeeks";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { cleanGoalHistories } from "@/lib/settingsValidation";
+import { ownValue, setOwn } from "@/lib/objects";
 
 const SETTINGS_KEY = STORAGE_KEYS.appSettings;
 const DEFAULTS = {
@@ -60,7 +61,7 @@ export function useAppSettings() {
     setAppSettings(prev => {
       const goals = { ...(prev.weeklyDistanceGoals || {}) };
       const thisWeekKey = format(startOfWeek(new Date(), { weekStartsOn: 1 }), "yyyy-MM-dd");
-      const existing = goals[sportKey] || [];
+      const existing = ownValue(goals, sportKey) || [];
       const withoutThisWeek = existing.filter(h => h.effectiveFrom !== thisWeekKey);
       const newValue = metres == null || metres <= 0 ? null : metres;
       const nextHistory = newValue == null
@@ -68,7 +69,7 @@ export function useAppSettings() {
         : [{ value: newValue, effectiveFrom: thisWeekKey }, ...withoutThisWeek]
             .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
       if (nextHistory.length === 0) delete goals[sportKey];
-      else goals[sportKey] = nextHistory;
+      else setOwn(goals, sportKey, nextHistory);
       const next = { ...prev, weeklyDistanceGoals: goals };
       save(next);
       return next;
