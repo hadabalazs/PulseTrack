@@ -20,7 +20,11 @@ export function sanitizeLog(entry) {
   const id = String(entry.id);
   if (!id) return null;
   const distance = typeof entry.distance === "number" && Number.isFinite(entry.distance) && entry.distance >= 0 ? entry.distance : null;
-  return { ...entry, id, exercise, date: entry.date.slice(0, 10), distance };
+  const log = { ...entry, id, exercise, date: entry.date.slice(0, 10), distance };
+  // created_date only orders sessions on the same day; keep it a string so sorting can't crash.
+  if (typeof log.created_date === "number" && Number.isFinite(log.created_date)) log.created_date = new Date(log.created_date).toISOString();
+  else if (typeof log.created_date !== "string") delete log.created_date;
+  return log;
 }
 
 /** Clean a list of logs, dropping invalid entries and duplicate IDs. */

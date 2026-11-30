@@ -3,14 +3,13 @@ import { addYears, format } from "date-fns";
 import { useStorageSync } from "@/lib/useStorageSync";
 import { readJSON, writeJSON } from "@/lib/storage";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
+import { cleanCostTracker } from "@/lib/settingsValidation";
 
 const COST_KEY = STORAGE_KEYS.costTracker;
 const DEFAULT_SETTINGS = { view: "merged", sports: [], open: false };
 
 function load() {
-  const value = readJSON(COST_KEY, null);
-  if (!value || typeof value !== "object") return DEFAULT_SETTINGS;
-  return { ...DEFAULT_SETTINGS, ...value, sports: Array.isArray(value.sports) ? value.sports : [] };
+  return cleanCostTracker(readJSON(COST_KEY, null)) || DEFAULT_SETTINGS;
 }
 function save(d) { writeJSON(COST_KEY, d); }
 

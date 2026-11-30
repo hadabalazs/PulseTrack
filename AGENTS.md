@@ -31,7 +31,7 @@ src/
   main.jsx                 Entry: registers /sw.js, renders <App/>
   App.jsx                  Routes (/, /stats, /settings), dark mode, root error boundary
   components/
-    AppErrorBoundary.jsx   Last-resort error screen with "Download my data"
+    AppErrorBoundary.jsx   Last-resort error screen; "Download my data" saves a restorable backup
     layout/AppLayout.jsx   Header + mobile bottom nav (no back button by design)
     tracker/               Weekly tracker: SportTrackerRow, SessionDialog, CostTracker, swipe
     stats/                 Stats page widgets (cards, charts, distance, goals, records)
@@ -61,6 +61,7 @@ Key modules:
 | `lib/logValidation.js` | `sanitizeLogs`, `isValidLogDate`, `mergeLogs` — used on load and on backup restore |
 | `lib/storageKeys.js` | `STORAGE_KEYS`: the one list of localStorage keys (hooks, backup, error screen all use it) |
 | `lib/backup.js` | Backup file format: `buildBackup`, `parseBackup` (v1 array or v2 object), `planRestore` (replace / merge), `applyWrites` (all-or-nothing restore) |
+| `lib/settingsValidation.js` | `cleanGoalHistories`, `cleanCostTracker` — settings cleaned on load and on restore |
 | `lib/storage.js` | `readJSON` / `writeJSON` — **always** use these; `writeJSON` never throws and toasts on failure |
 | `lib/useStorageSync.js` | Reload state when another tab changes or clears storage |
 | `lib/useAppSettings.js` | Preferences, weekly goal history, `excludedWeeks` |
@@ -86,7 +87,8 @@ Rules:
 - **Several sessions of the same sport on the same day are valid** (e.g. two swims). Never deduplicate by sport + date. Use `sessionsForDay` to list them. The tracker day cell stays the same size and shows `N×` in place of the checkmark, with one distance input per session stacked below; the Options dialog edits each session.
 - **Backups** (Settings) are `{ app: "PulseTrack", version: 2, exportedAt, logs, settings: { appSettings, costTracker, trackerSports, customSports } }`. Version 1 backups are a bare array of logs and must keep restoring. When you add a new storage key, add it to `STORAGE_KEYS` so it is backed up, and decide how `planRestore` merges it.
 - Restore **replace** overwrites logs and every settings section present in the file. **Merge** adds logs whose `id` isn't present and unions custom sports and excluded weeks; other settings are left alone.
-- Logs are validated on load (`loadLogs` → `sanitizeLogs`). Anything with an invalid date, missing id or non-string sport is dropped rather than crashing the app.
+- Everything is validated on load, because old data, hand-edited files and broken backups all reach the same loaders. Logs: `loadLogs` → `sanitizeLogs` (invalid date, missing id or non-string sport is dropped; `created_date` is kept a string). Settings: excluded weeks must be real days and are snapped to Monday; goal entries need a positive number and a real date (`cleanGoalHistories`); subscriptions need an id and sport, and bad dates become `""` (`cleanCostTracker`). Bad values must be dropped or defaulted, never crash a render.
+- `parseBackup` refuses backups whose `version` is newer than `BACKUP_VERSION`, and also accepts the crash screen's older raw download (raw localStorage strings keyed by storage key).
 - Adding a field: give it a default in the loader so old data keeps working. Never rename or remove a stored key without a migration.
 - Medals are computed from logs on every render; don't store them.
 - Excluded weeks only affect **averages** (Avg / Week sessions, Avg / Session distance, weekly distance average, per-sport averages). Totals, bests, records, charts, streaks and medals still include them. Excluded weeks are toggled from session Options and listed in Settings (`settings/ExcludedWeeksSettings`) so a week with no sessions left can still be included again.

@@ -5,7 +5,7 @@ import { buildBackup, parseBackup, planRestore, applyWrites, BACKUP_VERSION } fr
 const log = (id, date = '2026-11-02', exercise = 'Swimming') => ({ id, exercise, date, distance: null });
 const settings = {
   appSettings: { trackDistance: true, excludedWeeks: ['2026-11-23'], weeklyDistanceGoals: { Swimming: [{ value: 5000, effectiveFrom: '2026-11-02' }] } },
-  costTracker: { view: 'merged', open: true, sports: [{ id: 'c1', sport: 'Swimming', yearlyCost: '1200', sessionCost: '50' }] },
+  costTracker: { view: 'merged', open: true, sports: [{ id: 'c1', sport: 'Swimming', yearlyCost: '1200', sessionCost: '50', startDate: '2026-01-01', endDate: '2026-12-31', history: [] }] },
   trackerSports: [{ id: 'primary', sport: 'Swimming' }, { id: 't2', sport: 'Padel' }],
   customSports: ['Padel'],
 };
@@ -92,4 +92,28 @@ test('applyWrites puts every key back when one write fails', () => {
   assert.equal(storage.data.get('L'), '"old logs"');
   assert.equal(storage.data.has('A'), false);
   assert.equal(storage.data.has('C'), false);
+});
+
+test('the old crash-screen raw download restores as a full backup', () => {
+  const dump = {
+    workout_tracker_logs: JSON.stringify([log('a'), log('b', '2026-11-03')]),
+    pulsetrack_app_settings: JSON.stringify({ trackDistance: true }),
+    pulsetrack_cost_tracker: '{broken json',
+    pulsetrack_tracker_sports: null,
+    pulsetrack_custom_sports: JSON.stringify(['Padel']),
+  };
+  const parsed = parseBackup(dump);
+  assert.deepEqual(parsed.logs.map(l => l.id), ['a', 'b']);
+  assert.deepEqual(parsed.settings, { appSettings: { trackDistance: true }, customSports: ['Padel'] });
+});
+
+test('a raw download with damaged workouts is refused instead of restoring nothing', () => {
+  assert.throws(() => parseBackup({ workout_tracker_logs: '[{broken' }), /damaged/);
+});
+
+test('the recovery backup (full backup plus raw text) restores normally', () => {
+  const file = { ...buildBackup({ logs: [log('a')], ...settings }), raw: { workout_tracker_logs: '...' } };
+  const parsed = parseBackup(JSON.parse(JSON.stringify(file)));
+  assert.deepEqual(parsed.logs.map(l => l.id), ['a']);
+  assert.ok(parsed.settings.costTracker);
 });

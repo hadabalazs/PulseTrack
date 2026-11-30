@@ -1,5 +1,6 @@
-import { format, isValid, startOfWeek } from "date-fns";
+import { format, isValid, parseISO, startOfWeek } from "date-fns";
 import { logDate } from "./dates.js";
+import { isValidLogDate } from "./logValidation.js";
 
 /** Monday (yyyy-MM-dd) of the Monday–Sunday week containing `date`. */
 export function weekKey(date) {
@@ -12,9 +13,13 @@ export function logWeekKey(log) {
   return isValid(date) ? weekKey(date) : null;
 }
 
-/** Normalise the stored list of excluded week keys into a Set. */
+/**
+ * Normalise the stored list of excluded week keys into a Set of Monday keys.
+ * Entries that aren't real calendar days are dropped; any other day becomes its week's Monday.
+ */
 export function excludedWeekSet(value) {
-  return new Set(Array.isArray(value) ? value.filter(key => typeof key === "string" && /^\d{4}-\d{2}-\d{2}$/.test(key)) : []);
+  if (!Array.isArray(value)) return new Set();
+  return new Set(value.filter(isValidLogDate).map(key => weekKey(parseISO(key.slice(0, 10)))));
 }
 
 /** Logs that still count towards all-time averages. */
