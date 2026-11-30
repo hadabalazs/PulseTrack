@@ -133,8 +133,9 @@ export function createMedal(definition) {
     number(group, value, m.navy, .62, .22, -.61, .31);
   } else if (recipe === 'double') {
     roundLayer(group, 1.12, m.metal, .24, -.14, .055);roundLayer(group, .99, m.navy, .055, .15, .025);
-    for (const y of [.36, -.08]) { const mesh = pulse(group, m.metal, .62);mesh.position.y = y; }
-    number(group, 'x2', m.metal, .5, .22, -.64, .28);
+    // Two pulses for a double; three, closer together, for three or more sessions.
+    for (const y of value > 2 ? [.47, .16, -.15] : [.36, -.08]) { const mesh = pulse(group, m.metal, .62);mesh.position.y = y;if (value > 2) mesh.scale.y = .36; }
+    number(group, `x${value}`, m.metal, .5, .22, -.64, .28);
   } else if (recipe === 'multisport') {
     roundLayer(group, 1.12, m.metal, .24, -.14, .055);roundLayer(group, .99, m.purple, .055, .15, .025);
     for (const [x, y] of [[0, .3], [-.27, -.16], [.27, -.16]]) circle(group, x, y, .3, .33, m.metal, .045);

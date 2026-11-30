@@ -1,5 +1,5 @@
 import { addDays, addYears, differenceInCalendarDays, differenceInCalendarMonths, format, getDaysInMonth, isValid, parseISO, startOfWeek } from 'date-fns';
-import { distanceTiersFor, FOOTBALL, FOOTBALL_MATCH_TIERS, STREAK_TIERS, MEDAL_BY_ID, medalAppearance, scopeForSport } from './catalog.js';
+import { distanceTiersFor, FOOTBALL, FOOTBALL_MATCH_TIERS, STREAK_TIERS, SAME_DAY_SESSION_TIERS, MEDAL_BY_ID, medalAppearance, scopeForSport } from './catalog.js';
 
 const dayKey = date => format(date, 'yyyy-MM-dd');
 const weekKey = date => dayKey(startOfWeek(parseISO(date), { weekStartsOn: 1 }));
@@ -72,7 +72,7 @@ export function evaluateMedals(logs, now = new Date()) {
       // Several sessions of one sport on the same day (entries are sorted by date).
       const byDay = new Map();
       for (const log of entries) byDay.set(log.date, [...(byDay.get(log.date) || []), log]);
-      for (const [date, sessions] of byDay) if (sessions.length >= 2) emit('double-session', scope, date, sessions, date, sessions.length);
+      for (const [date, sessions] of byDay) for (const [tier, id] of Object.entries(SAME_DAY_SESSION_TIERS)) if (sessions.length >= Number(tier)) emit(id, scope, date, sessions, date, sessions.length);
       if (entries[0].exercise === FOOTBALL) {
         // Matches count sessions, so two games on one day count twice.
         for (const tier of FOOTBALL_MATCH_TIERS) if (entries.length >= tier) emit(`football-${tier}`, scope, 'lifetime', entries.slice(0, tier));

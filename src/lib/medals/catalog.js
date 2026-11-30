@@ -31,7 +31,11 @@ export const FOOTBALL_MATCH_TIERS = [10, 25, 50, 100];
 const footballTitles = { 10: 'Kick-Off', 25: 'Regular Starter', 50: 'First Team', 100: 'Club Legend' };
 for (const value of FOOTBALL_MATCH_TIERS) add(`football-${value}`, footballTitles[value], 'special', `Play ${value} football sessions.`, 'football', value, { sport: FOOTBALL });
 add('football-hattrick', 'Hat-Trick Week', 'special', '3 football sessions in one Monday–Sunday week.', 'football', 3, { sport: FOOTBALL });
+// Several sessions of one sport on one day: a ladder of 2, 3 and 5 sessions.
+export const SAME_DAY_SESSION_TIERS = { 2: 'double-session', 3: 'triple-session', 5: 'five-session' };
 add('double-session', 'Double Session', 'special', '2 or more sessions of the same sport on one day.', 'double', 2);
+add('triple-session', 'Triple Session', 'special', '3 or more sessions of the same sport on one day.', 'double', 3);
+add('five-session', 'Five-Session Day', 'special', '5 or more sessions of the same sport on one day.', 'double', 5);
 add('multi-sport-day', 'Multi-Sport Day', 'special', '2 or more different sports on one day.', 'multisport', 2);
 add('fresh-start', 'Fresh Start', 'special', 'Log a workout on January 1.', 'sunrise');
 add('earth-day', 'Earth Day', 'special', 'Log a workout on April 22.', 'leaf');
@@ -56,7 +60,7 @@ const difficulty = {
   'active-250': 'gold', 'active-500': 'platinum', 'active-1000': 'diamond',
   'explore-5': 'silver', 'explore-8': 'gold', 'first-year': 'silver',
   'football-10': 'bronze', 'football-25': 'silver', 'football-50': 'gold', 'football-100': 'platinum',
-  'football-hattrick': 'silver', 'double-session': 'gold', 'multi-sport-day': 'silver',
+  'football-hattrick': 'silver', 'double-session': 'gold', 'triple-session': 'platinum', 'five-session': 'diamond', 'multi-sport-day': 'silver',
 };
 export const MEDAL_CATALOG = Object.freeze(definitions.map(definition => Object.freeze({ ...definition, metal: definition.metal || difficulty[definition.id] || 'bronze' })));
 // Distance difficulty follows each sport's own progression, not raw kilometres.
@@ -82,6 +86,7 @@ const LEVEL_SERIES = [
   [1, 10, 25, 50, 100, 250, 500, 1000].map(value => `active-${value}`),
   [3, 5, 8].map(value => `explore-${value}`),
   FOOTBALL_MATCH_TIERS.map(value => `football-${value}`),
+  Object.values(SAME_DAY_SESSION_TIERS),
   ...Object.entries(STREAK_TIERS).map(([cadence, tiers]) => tiers.map(value => `streak-${cadence}-${value}`)),
 ];
 

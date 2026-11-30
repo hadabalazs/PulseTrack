@@ -177,6 +177,18 @@ test('double sessions are per sport, multi-sport days need different sports', ()
   const double = matching(logs,'double-session','sport:Football');
   assert.equal(double.length,1);assert.equal(double[0].earnedDate,'2026-10-05');assert.equal(double[0].metricValue,2);
   assert.equal(matching(logs,'double-session','all').length,0);
+  assert.equal(matching(logs,'triple-session','sport:Football').length,0);
   const multi = matching(logs,'multi-sport-day','all');
   assert.equal(multi.length,1);assert.equal(multi[0].earnedDate,'2026-10-06');
+});
+
+test('3 and 5 sessions of one sport on one day earn Triple Session and Five-Session Day too', () => {
+  const swims = (n, date) => Array.from({length:n},(_,i)=>({ id:`${date}-${i}`, date, exercise:'Swimming' }));
+  const logs = [...swims(3,'2026-10-05'), ...swims(5,'2026-10-07'), ...swims(4,'2026-10-09'), {id:'r',date:'2026-10-05',exercise:'Running'}];
+  const dates = id => matching(logs,id,'sport:Swimming').map(a=>a.earnedDate).sort();
+  assert.deepEqual(dates('double-session'),['2026-10-05','2026-10-07','2026-10-09']);
+  assert.deepEqual(dates('triple-session'),['2026-10-05','2026-10-07','2026-10-09']);
+  assert.deepEqual(dates('five-session'),['2026-10-07']);
+  assert.equal(matching(logs,'five-session','sport:Swimming')[0].metricValue,5);
+  assert.equal(matching(logs,'triple-session','sport:Running').length,0);
 });

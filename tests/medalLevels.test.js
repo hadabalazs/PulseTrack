@@ -10,6 +10,7 @@ test('a medal lists its sibling levels easiest first, with their metals', () => 
   assert.deepEqual(medalLevels('week-5', 'sport:Running').map(d => d.id), ['week-3', 'week-5', 'week-6', 'week-7']);
   assert.deepEqual(medalLevels('month-perfect', 'all').map(d => [d.id, d.metal]), [['month-12', 'bronze'], ['month-16', 'silver'], ['month-20', 'gold'], ['month-perfect', 'platinum']]);
   assert.deepEqual(medalLevels('streak-weekly-4', 'all').map(d => d.metal), ['bronze', 'silver', 'gold', 'platinum', 'diamond']);
+  assert.deepEqual(medalLevels('triple-session', 'sport:Swimming').map(d => [d.id, d.metal]), [['double-session', 'gold'], ['triple-session', 'platinum'], ['five-session', 'diamond']]);
   assert.deepEqual(medalLevels('football-25', 'sport:Football').map(d => d.id), ['football-10', 'football-25', 'football-50', 'football-100']);
 });
 
