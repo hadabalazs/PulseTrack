@@ -1,9 +1,9 @@
 import { useState, useRef } from "react";
 import { format } from "date-fns";
 import { useWorkoutLogs } from "@/lib/useWorkoutLogs";
-import { buildBackup, parseBackup, planRestore } from "@/lib/backup";
+import { buildBackup, parseBackup, planRestore, applyWrites } from "@/lib/backup";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
-import { readJSON, writeJSON } from "@/lib/storage";
+import { readJSON } from "@/lib/storage";
 import { useAppSettings } from "@/lib/useAppSettings";
 import { Button } from "@/components/ui/button";
 import { Trash2, Moon, Smartphone, Dumbbell, Download, Upload, CheckCircle, AlertCircle, Ruler, Share2, FileSpreadsheet } from "lucide-react";
@@ -43,6 +43,7 @@ export default function Settings() {
   const [importMessage, setImportMessage] = useState("");
   const [importMode, setImportMode] = useState(null);
   const [pendingLogs, setPendingLogs] = useState(null);
+  const [restoring, setRestoring] = useState(false);
   const [shareStatus, setShareStatus] = useState(null);
   const [shareMessage, setShareMessage] = useState("");
   const fileInputRef = useRef(null);
@@ -97,7 +98,8 @@ export default function Settings() {
     const invalid = pendingLogs.skipped;
     const invalidNote = invalid ? ` ${invalid} invalid entr${invalid === 1 ? "y was" : "ies were"} ignored.` : "";
     const { writes, added, skipped } = planRestore(mode, pendingLogs, { ...readStoredData(), logs });
-    const saved = Object.entries(writes).every(([section, value]) => writeJSON(STORAGE_KEYS[section], value));
+    let saved = false;
+    try { saved = applyWrites(writes, STORAGE_KEYS, window.localStorage); } catch { saved = false; }
     const settingsNote = mode === "replace"
       ? (pendingLogs.settings ? " Settings restored." : " This backup has no settings, so yours were kept.")
       : (pendingLogs.settings ? " Custom sports and excluded weeks were combined; other settings kept." : "");
@@ -105,13 +107,17 @@ export default function Settings() {
       ? `Restored ${added} workout logs.${settingsNote}${invalidNote} Refreshing…`
       : `Merged ${added} new logs (${skipped} already on this device skipped).${settingsNote}${invalidNote} Refreshing…`;
     setPendingLogs(null);setImportMode(null);
-    if(!saved){setImportStatus("error");setImportMessage("Couldn't save the restored data. Browser storage may be full or unavailable.");return;}
+    if(!saved){setImportStatus("error");setImportMessage("Couldn't save the restored data, so nothing was changed. Browser storage may be full or unavailable.");return;}
+    // This page still holds the old settings in memory; lock it so nothing writes them back before the reload.
+    setRestoring(true);
     setImportStatus("success");setImportMessage(message);
     setTimeout(()=>window.location.reload(),1800);
   };
 
   return (
     <div className="space-y-6">
+      {restoring&&<div role="status" className="fixed inset-x-0 top-20 z-50 mx-auto w-fit max-w-[90vw] flex items-center gap-2 rounded-full bg-green-600 text-white px-4 py-2 text-sm shadow-lg"><CheckCircle className="w-4 h-4 shrink-0"/>{importMessage}</div>}
+      <div inert={restoring ? "" : undefined} aria-busy={restoring} className={cn("space-y-6", restoring && "opacity-60 pointer-events-none")}>
       <div><h1 className="font-display text-2xl font-bold tracking-tight">Settings</h1><p className="text-sm text-muted-foreground mt-1">Manage your app preferences and data</p></div>
 
       <CustomSportsSettings />
@@ -197,6 +203,8 @@ export default function Settings() {
         </div>
         {confirmingClear?<div className="flex gap-2"><Button variant="destructive" onClick={()=>{clearAll();setConfirmingClear(false);}} className="select-none">Yes, delete everything</Button><Button variant="outline" onClick={()=>setConfirmingClear(false)} className="select-none">Cancel</Button></div>:
           <Button variant="destructive" onClick={()=>setConfirmingClear(true)} className="select-none">Clear All Data</Button>}
+      </div>
+
       </div>
 
       <div className="text-center text-xs text-muted-foreground pt-4 flex items-center justify-center gap-1.5"><Dumbbell className="w-3 h-3"/><span>PulseTrack · PWA Edition</span></div>

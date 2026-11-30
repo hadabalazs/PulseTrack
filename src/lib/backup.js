@@ -84,3 +84,27 @@ export function planRestore(mode, backup, current) {
   }
   return { writes, added: merged.added, skipped: merged.skipped };
 }
+
+/**
+ * Store every planned write, all or nothing. `keys` maps section names to storage keys
+ * (STORAGE_KEYS). If any write fails (storage full, blocked), every key is put back the
+ * way it was, so a failed restore never leaves new workouts with old settings.
+ * Returns true when everything was saved.
+ */
+export function applyWrites(writes, keys, storage) {
+  const sections = Object.keys(writes);
+  const previous = new Map();
+  try {
+    for (const section of sections) previous.set(section, storage.getItem(keys[section]));
+    for (const section of sections) storage.setItem(keys[section], JSON.stringify(writes[section]));
+    return true;
+  } catch {
+    for (const [section, raw] of previous) {
+      try {
+        if (raw === null) storage.removeItem(keys[section]);
+        else storage.setItem(keys[section], raw);
+      } catch { /* best effort: the old value was already there, so this rarely fails */ }
+    }
+    return false;
+  }
+}

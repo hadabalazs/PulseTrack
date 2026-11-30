@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBackup, parseBackup, planRestore, BACKUP_VERSION } from '../src/lib/backup.js';
+import { buildBackup, parseBackup, planRestore, applyWrites, BACKUP_VERSION } from '../src/lib/backup.js';
 
 const log = (id, date = '2026-11-02', exercise = 'Swimming') => ({ id, exercise, date, distance: null });
 const settings = {
@@ -65,4 +65,31 @@ test('merge adds new logs and combines custom sports and excluded weeks only', (
   assert.deepEqual(writes.appSettings, { trackDistance: false, excludedWeeks: ['2026-11-16', '2026-11-23'] });
   assert.equal('trackerSports' in writes, false);
   assert.equal('costTracker' in writes, false);
+});
+
+function memoryStorage(initial = {}, failOn = null) {
+  const data = new Map(Object.entries(initial));
+  return {
+    data,
+    getItem: k => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => { if (k === failOn) throw new Error('QuotaExceededError'); data.set(k, v); },
+    removeItem: k => data.delete(k),
+  };
+}
+const keys = { logs: 'L', appSettings: 'A', customSports: 'C' };
+
+test('applyWrites stores every section when storage accepts them', () => {
+  const storage = memoryStorage();
+  assert.equal(applyWrites({ logs: [log('a')], customSports: ['Padel'] }, keys, storage), true);
+  assert.deepEqual(JSON.parse(storage.data.get('L')).map(l => l.id), ['a']);
+  assert.deepEqual(JSON.parse(storage.data.get('C')), ['Padel']);
+});
+
+test('applyWrites puts every key back when one write fails', () => {
+  const storage = memoryStorage({ L: '"old logs"' }, 'A');
+  const ok = applyWrites({ logs: [log('a')], appSettings: { trackDistance: true }, customSports: ['Padel'] }, keys, storage);
+  assert.equal(ok, false);
+  assert.equal(storage.data.get('L'), '"old logs"');
+  assert.equal(storage.data.has('A'), false);
+  assert.equal(storage.data.has('C'), false);
 });
