@@ -44,7 +44,9 @@ src/
 public/
   sw.js                    Service worker (offline cache)
   manifest.json, icons/    PWA metadata; icons/icon.svg is THE app icon (header uses it too)
-  medals/*.webp            Pre-rendered medal posters (regenerate with npm run render:medals)
+  medals/*.webp            Pre-rendered medal posters: one per medal + metal. After changing medals or their 3D designs,
+                           run npm run render:medals against the dev server (needs Playwright; set
+                           PULSETRACK_PLAYWRIGHT_MODULE to an install outside the app). A test fails if a poster is missing.
 tests/                     node:test unit tests for src/lib
 scripts/                   Playwright browser checks + medal poster renderer (manual)
 ```

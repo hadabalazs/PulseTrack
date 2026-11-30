@@ -133,8 +133,50 @@ test('52-week and 18-month streaks unlock exactly once at their thresholds', () 
     assert.equal(awards.length,1);assert.equal(awards[0].earnedDate,earnedDate);
     assert.equal(awards[0].evidenceLogIds.length,count);
     assert.equal(matching(logs.slice(0,count).filter((_,i)=>i!==5),id).length,0);
-    assert.equal(MEDAL_CATALOG.find(d=>d.id===id).metal,'platinum');
+    assert.equal(MEDAL_CATALOG.find(d=>d.id===id).metal,id==='streak-weekly-52'?'diamond':'platinum');
   }
-  assert.equal(MEDAL_CATALOG.find(d=>d.id==='streak-monthly-24').metal,'platinum');
+  assert.equal(MEDAL_CATALOG.find(d=>d.id==='streak-monthly-24').metal,'diamond');
   assert.equal(matching(months,'streak-monthly-24','sport:Running').length,1);
+});
+
+test('weekly 6- and 7-day medals and the monthly 16, 20 and perfect-month medals', () => {
+  assert.equal(matching(days('2026-11-02',5),'week-6').length,0);
+  assert.equal(matching(days('2026-11-02',6),'week-6')[0].earnedDate,'2026-11-07');
+  assert.equal(matching(days('2026-11-02',6),'week-7').length,0);
+  assert.equal(matching(days('2026-11-02',7),'week-7')[0].earnedDate,'2026-11-08');
+  assert.equal(matching(days('2026-02-01',16),'month-16')[0].earnedDate,'2026-02-16');
+  assert.equal(matching(days('2026-02-01',20),'month-20')[0].earnedDate,'2026-02-20');
+  assert.equal(matching(days('2026-02-01',27),'month-perfect').length,0);
+  assert.equal(matching(days('2026-02-01',28),'month-perfect')[0].earnedDate,'2026-02-28');
+  assert.equal(matching(days('2026-03-01',30),'month-perfect').length,0);
+  assert.equal(matching(days('2026-03-01',31),'month-perfect','all')[0].periodKey,'2026-03');
+  const metal = id => MEDAL_CATALOG.find(d=>d.id===id).metal;
+  assert.deepEqual(['week-3','week-5','week-6','week-7'].map(metal),['bronze','silver','gold','platinum']);
+  assert.deepEqual(['month-12','month-16','month-20','month-perfect'].map(metal),['bronze','silver','gold','platinum']);
+  assert.equal(metal('active-1000'),'diamond');
+});
+
+test('sports without their own distance ladder use the general one', () => {
+  const logs = Array.from({length:10},(_,i)=>log(`2026-10-${String(i+1).padStart(2,'0')}`,'Football',{distance:5000}));
+  assert.deepEqual(evaluateMedals(logs,now).filter(a=>a.definitionId.startsWith('distance-')).map(a=>a.definitionId).sort(),['distance-10','distance-50']);
+  assert.equal(matching(logs,'distance-10','sport:Football')[0].earnedDate,'2026-10-02');
+});
+
+test('football matches count sessions, and a hat-trick week needs 3 football sessions', () => {
+  const games = Array.from({length:10},(_,i)=>({ id:`f${i}`, date:i<2?'2026-10-05':`2026-10-${String(i+5).padStart(2,'0')}`, exercise:'Football' }));
+  const football = (logs, id) => matching(logs, id, 'sport:Football');
+  assert.equal(football(games.slice(0,9),'football-10').length,0);
+  assert.equal(football(games,'football-10')[0].evidenceLogIds.length,10);
+  assert.deepEqual(football(games,'football-hattrick').map(a=>a.periodKey).sort(),['2026-10-05','2026-10-12']);
+  assert.equal(football(games.slice(0,2),'football-hattrick').length,0);
+  assert.equal(matching(days('2026-10-05',7),'football-hattrick').length,0);
+});
+
+test('double sessions are per sport, multi-sport days need different sports', () => {
+  const logs = [{id:'a',date:'2026-10-05',exercise:'Football'},{id:'b',date:'2026-10-05',exercise:'Football'},{id:'c',date:'2026-10-06',exercise:'Football'},{id:'d',date:'2026-10-06',exercise:'Swimming'}];
+  const double = matching(logs,'double-session','sport:Football');
+  assert.equal(double.length,1);assert.equal(double[0].earnedDate,'2026-10-05');assert.equal(double[0].metricValue,2);
+  assert.equal(matching(logs,'double-session','all').length,0);
+  const multi = matching(logs,'multi-sport-day','all');
+  assert.equal(multi.length,1);assert.equal(multi[0].earnedDate,'2026-10-06');
 });
