@@ -172,6 +172,21 @@ test('football matches count sessions, and a hat-trick week needs 3 football ses
   assert.equal(matching(days('2026-10-05',7),'football-hattrick').length,0);
 });
 
+test('a hat-trick needs football on 3 days in a row, once per run', () => {
+  const games = dates => dates.map((date, i) => ({ id: `h${i}`, date, exercise: 'Football' }));
+  const hattricks = logs => matching(logs, 'football-hattrick-days', 'sport:Football');
+  // Two games on one day plus the next day isn't 3 days.
+  assert.equal(hattricks(games(['2026-10-05','2026-10-05','2026-10-06'])).length, 0);
+  assert.equal(hattricks(games(['2026-10-05','2026-10-06','2026-10-08'])).length, 0);
+  // Sunday, Monday, Tuesday crosses a week boundary and still counts.
+  const across = hattricks(games(['2026-10-04','2026-10-05','2026-10-06']));
+  assert.equal(across.length, 1);assert.equal(across[0].earnedDate, '2026-10-06');assert.equal(across[0].periodKey, '2026-10-04');
+  // A 6-day run is one hat-trick; a new run after a gap earns another.
+  assert.equal(hattricks(games(['2026-10-01','2026-10-02','2026-10-03','2026-10-04','2026-10-05','2026-10-06','2026-10-10','2026-10-11','2026-10-12'])).length, 2);
+  // Other sports never count.
+  assert.equal(matching(days('2026-10-05',3),'football-hattrick-days').length, 0);
+});
+
 test('double sessions are per sport, multi-sport days need different sports', () => {
   const logs = [{id:'a',date:'2026-10-05',exercise:'Football'},{id:'b',date:'2026-10-05',exercise:'Football'},{id:'c',date:'2026-10-06',exercise:'Football'},{id:'d',date:'2026-10-06',exercise:'Swimming'}];
   const double = matching(logs,'double-session','sport:Football');

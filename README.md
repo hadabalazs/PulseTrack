@@ -131,7 +131,7 @@ Medals come in five metals, from easiest to rarest: Bronze, Silver, Gold, Platin
 | Football sessions played | 10 | 25 | 50 | 100 | |
 | Sessions of one sport on one day | | | 2 (Double Session) | 3 (Triple Session) | 5 (Five-Session Day) |
 
-Single medals: Mix It Up (3 sports in a week, Silver), Explore More (4 sports in a month, Silver), All Seasons (a workout every month of a year, Gold), Hat-Trick Week (3 football sessions in a week, Silver), Multi-Sport Day (2+ different sports on one day, Silver), Fresh Start (January 1), Earth Day (April 22), Back in Motion (after 14+ days off), Your First Year (first-workout anniversary week, Silver).
+Single medals: Mix It Up (3 sports in a week, Silver), Explore More (4 sports in a month, Silver), All Seasons (a workout every month of a year, Gold), Hat-Trick (football on 3 days in a row, Silver), Hat-Trick Week (3 football sessions in a week, Gold), Multi-Sport Day (2+ different sports on one day, Silver), Fresh Start (January 1), Earth Day (April 22), Back in Motion (after 14+ days off), Your First Year (first-workout anniversary week, Silver).
 
 **See all medals you can unlock**, at the bottom of the medal collection, opens a page (`/medals`) listing every medal with what it takes and whether you have it. In a browser it opens in a new tab; in the installed app it opens inside the app, because an installed app's data isn't shared with the browser on every platform.
 

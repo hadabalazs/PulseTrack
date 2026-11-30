@@ -31,6 +31,7 @@ export const FOOTBALL = 'Football';
 export const FOOTBALL_MATCH_TIERS = [10, 25, 50, 100];
 const footballTitles = { 10: 'Kick-Off', 25: 'Regular Starter', 50: 'First Team', 100: 'Club Legend' };
 for (const value of FOOTBALL_MATCH_TIERS) add(`football-${value}`, footballTitles[value], 'special', `Play ${value} football sessions.`, 'football', value, { sport: FOOTBALL });
+add('football-hattrick-days', 'Hat-Trick', 'special', 'Football on 3 days in a row.', 'football', 3, { sport: FOOTBALL, badge: '3 in 3' });
 add('football-hattrick', 'Hat-Trick Week', 'special', '3 football sessions in one Monday–Sunday week.', 'football', 3, { sport: FOOTBALL });
 // Several sessions of one sport on one day: a ladder of 2, 3 and 5 sessions.
 export const SAME_DAY_SESSION_TIERS = { 2: 'double-session', 3: 'triple-session', 5: 'five-session' };
@@ -61,7 +62,7 @@ const difficulty = {
   'active-250': 'gold', 'active-500': 'platinum', 'active-1000': 'diamond',
   'explore-5': 'silver', 'explore-8': 'gold', 'first-year': 'silver',
   'football-10': 'bronze', 'football-25': 'silver', 'football-50': 'gold', 'football-100': 'platinum',
-  'football-hattrick': 'silver', 'double-session': 'gold', 'triple-session': 'platinum', 'five-session': 'diamond', 'multi-sport-day': 'silver',
+  'football-hattrick-days': 'silver', 'football-hattrick': 'gold', 'double-session': 'gold', 'triple-session': 'platinum', 'five-session': 'diamond', 'multi-sport-day': 'silver',
 };
 export const MEDAL_CATALOG = Object.freeze(definitions.map(definition => Object.freeze({ ...definition, metal: definition.metal || difficulty[definition.id] || 'bronze' })));
 // Distance difficulty follows each sport's own progression, not raw kilometres.
