@@ -14,8 +14,13 @@ class RenderBoundary extends Component {
   static getDerivedStateFromError() { return { failed: true }; }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
-function Posters({ groups, onInspect }) {
-  return <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{groups.map(group => <button key={group.key} type="button" className="rounded-xl p-2 hover:bg-muted" onClick={() => onInspect?.(group.key)}><MedalPoster definition={group.definition} className="w-full aspect-square" /><p className="text-sm">{medalTitle(group.definition)}</p><p className="text-xs text-muted-foreground">{METAL_LABELS[group.definition.metal]} · {scopeLabel(group.scopeKey)} · ×{group.count}</p></button>)}</div>;
+// Same layout as MedalStage (images in place of 3D), so nothing jumps when three.js arrives.
+function Posters({ groups, inspect, onInspect }) {
+  if (inspect) return <div className="relative"><MedalPoster definition={groups[0].definition} className="block w-full h-[min(46dvh,400px)]" /></div>;
+  return <div className="relative medal-browser-grid">{groups.map(group => <div key={group.key} className="min-w-0 relative">
+    <button type="button" className="relative block w-full medal-browser-stage" aria-label={`Inspect ${medalTitle(group.definition)}`} onClick={() => onInspect?.(group.key)}><MedalPoster definition={group.definition} className="absolute inset-0 w-full h-full" /></button>
+    <div className="text-center px-1 pb-2"><p className="text-[11px] text-muted-foreground truncate">{METAL_LABELS[group.definition.metal]} · {scopeLabel(group.scopeKey)}</p><p className="text-xs font-display font-semibold mt-0.5 line-clamp-2 min-h-8 flex items-center justify-center">{medalTitle(group.definition)}</p><p className="text-[11px] text-muted-foreground mt-0.5">Achieved {group.count} {group.count === 1 ? 'time' : 'times'}</p></div>
+  </div>)}</div>;
 }
 
 export default function MedalFlow({ target, awards, onClose }) {
@@ -64,13 +69,15 @@ export default function MedalFlow({ target, awards, onClose }) {
     onClose();
   };
   const back = () => { if (window.history.state?.medalView === 'inspector') window.history.back();else setSelectedKey(null); };
-  const fallback = <><Posters groups={selected ? single : groups} onInspect={selected ? undefined : inspect} /><p className="text-xs text-muted-foreground text-center my-3">Medal images are available while 3D loads. If you are offline, reconnect once to load rotation.</p></>;
+  // While 3D loads: the same layout with images. If 3D can't load at all: say why.
+  const loading = <Posters groups={selected ? single : groups} inspect={!!selected} onInspect={inspect} />;
+  const fallback = <>{loading}<p className="text-xs text-muted-foreground text-center my-3">Showing medal images. Reconnect once to load 3D rotation.</p></>;
   return <Modal open fullScreen onClose={onClose} onBack={selectedKey ? back : undefined} title={selected ? medalTitle(selected.definition) : 'Medal collection'} description={selected ? scopeLabel(selected.scopeKey) : 'Your effort, worth collecting.'} returnFocus={target.origin}>
     <div ref={scrollRef}>
       {selectedKey ? <>
         <button type="button" className="text-sm flex items-center gap-1 text-primary min-h-10 mb-1" onClick={back}><ArrowLeft className="w-4 h-4" />Back to collection</button>
         {selected ? <>
-          <RenderBoundary fallback={fallback}><Suspense fallback={fallback}><MedalStage groups={single} inspect /></Suspense></RenderBoundary>
+          <RenderBoundary fallback={fallback}><Suspense fallback={loading}><MedalStage groups={single} inspect /></Suspense></RenderBoundary>
           <div className="text-center max-w-xl mx-auto mt-4"><span className="text-xs font-semibold uppercase tracking-widest text-primary">{FAMILY_LABELS[selected.definition.family]} · {METAL_LABELS[selected.definition.metal]}</span><p className="text-sm mt-2">{selected.definition.rule}</p><p className="font-display font-bold text-lg mt-3">Achieved {selected.count} {selected.count === 1 ? 'time' : 'times'}</p><p className="text-xs text-muted-foreground mt-1">Lifetime count · drag to rotate</p></div>
           <MedalLevels selected={selected} allGroups={allGroups} onSelect={switchLevel} />
           <div className="max-w-xl mx-auto mt-5 border-t pt-4"><h3 className="text-sm font-semibold mb-2">Achievement history</h3><ul className="space-y-2">{selected.instances.map(instance => <li key={instance.awardId} className="flex items-center gap-2 text-sm rounded-xl bg-muted/40 px-3 py-2"><Award className="w-4 h-4 text-primary shrink-0" /><span>{format(parseISO(instance.earnedDate), 'MMMM d, yyyy')}</span>{target.weekStart && instance.earnedDate >= format(target.weekStart,'yyyy-MM-dd') && instance.earnedDate <= format(new Date(target.weekStart.getFullYear(),target.weekStart.getMonth(),target.weekStart.getDate()+6),'yyyy-MM-dd') && <span className="text-xs text-primary ml-auto">Selected week</span>}</li>)}</ul></div>
@@ -83,7 +90,7 @@ export default function MedalFlow({ target, awards, onClose }) {
         </div>
         <p className="text-[11px] text-muted-foreground mb-3">Bronze → Silver → Gold → Platinum → Diamond · Greater challenges earn rarer metals. Distance tiers follow each sport.</p>
         <p className="text-xs text-muted-foreground mb-2" aria-live="polite">{groups.length} unique medals · {period === 'week' ? 'Counts for the selected week' : 'Lifetime achievement counts'}</p>
-        {groups.length ? <RenderBoundary fallback={fallback}><Suspense fallback={fallback}><MedalStage groups={groups} onInspect={inspect} /></Suspense></RenderBoundary> : <div className="text-center text-sm text-muted-foreground py-16"><Award className="w-10 h-10 mx-auto mb-3 opacity-40" />No medals earned in this selection yet.</div>}
+        {groups.length ? <RenderBoundary fallback={fallback}><Suspense fallback={loading}><MedalStage groups={groups} onInspect={inspect} /></Suspense></RenderBoundary> : <div className="text-center text-sm text-muted-foreground py-16"><Award className="w-10 h-10 mx-auto mb-3 opacity-40" />No medals earned in this selection yet.</div>}
         <div className="border-t mt-6 pt-4 text-center">
           <button type="button" onClick={openGuide} className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium hover:bg-muted">
             <Award className="w-4 h-4 text-primary" aria-hidden="true" />See all medals you can unlock{!standalone && <><ExternalLink className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span></>}
