@@ -68,7 +68,7 @@ Key modules:
 | `lib/excludedWeeks.js` | Week keys and "leave this week out of averages" helpers |
 | `lib/sessionInteractions.js` | Tap/hold intent on tracker days, `sessionsForDay` |
 | `lib/weeklyDistances.js`, `distanceRecords.js`, `recordStreaks.js`, `currentDailyStreak.js` | Stats maths |
-| `lib/medals/catalog.js`, `evaluateMedals.js` | Medal definitions and award evaluation (derived from logs, never stored) |
+| `lib/medals/catalog.js`, `evaluateMedals.js` | Medal definitions, award evaluation (derived from logs, never stored) and `medalLevels` (a medal's sibling tiers; add new tiered medals to `LEVEL_SERIES`) |
 | `lib/subscriptionComparison.js`, `useCostTracker.js` | Subscription cost tracking |
 | `hooks/useToday.js` | Local "today" (yyyy-MM-dd) that rolls over at midnight — use it instead of `new Date()` in render |
 

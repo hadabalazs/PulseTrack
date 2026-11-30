@@ -56,3 +56,24 @@ export const scopeForSport = sport => `sport:${sport}`;
 export const scopeLabel = scope => scope === 'all' ? 'All sports together' : scope.slice(6);
 export const medalTitle = definition => `${definition.title}${definition.value && definition.value !== 1 && definition.family === 'lifetime' ? ` · ${definition.value.toLocaleString()}${definition.recipe === 'distance' ? ' km' : definition.recipe === 'prism' ? ' sports' : ' days'}` : ''}`;
 export const posterPath = definition => `/medals/${definition.id}-${definition.metal}.webp`;
+
+// Medals that are levels of one another, easiest first. Distance levels depend on the sport.
+const LEVEL_SERIES = [
+  ['week-3', 'week-5'],
+  ['month-12', 'month-20'],
+  ['year-100', 'year-200'],
+  [1, 10, 25, 50, 100, 250, 500, 1000].map(value => `active-${value}`),
+  [3, 5, 8].map(value => `explore-${value}`),
+  ...Object.entries(STREAK_TIERS).map(([cadence, tiers]) => tiers.map(value => `streak-${cadence}-${value}`)),
+];
+
+/** Every level of the medal `definitionId` in `scope` (with each level's metal), easiest first. */
+export function medalLevels(definitionId, scope) {
+  const definition = MEDAL_BY_ID.get(definitionId);
+  if (!definition) return [];
+  const sportTiers = DISTANCE_TIERS[scope?.slice(6)];
+  const ids = definition.recipe === 'distance'
+    ? (sportTiers ? sportTiers.map(value => `distance-${value}`) : [definition.id])
+    : LEVEL_SERIES.find(series => series.includes(definition.id)) || [definition.id];
+  return ids.map(id => medalAppearance(MEDAL_BY_ID.get(id), scope));
+}
