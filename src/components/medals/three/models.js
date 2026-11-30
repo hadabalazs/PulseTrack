@@ -25,6 +25,14 @@ function line(group, points, material, radius = .025, closed = false) {
   const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 100, radius, 12, closed), material);group.add(mesh);return mesh;
 }
 function rivet(group, x, y, z, material, r = .04) { const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 12), material);mesh.position.set(x, y, z);group.add(mesh); }
+// A small brilliant-cut stone: flat octagonal table facing the viewer, pointed pavilion behind.
+function gem(group, x, y, z, material, r = .085) {
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * .62, r, r * .35, 8), material), pavilion = new THREE.Mesh(new THREE.ConeGeometry(r, r * .9, 8), material);
+  crown.position.y = r * .175;pavilion.position.y = -r * .45;pavilion.rotation.x = Math.PI;
+  const stone = new THREE.Group();stone.add(crown, pavilion);stone.rotation.x = -Math.PI / 2;stone.position.set(x, y, z);group.add(stone);
+}
+function circle(group, x, y, z, radius, material, tube = .03) { line(group, Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2;return [x + Math.cos(a) * radius, y + Math.sin(a) * radius, z]; }), material, tube, true); }
+function ring(inner, outer) { const shape = new THREE.Shape();shape.absarc(0, 0, outer, 0, Math.PI * 2, false);const hole = new THREE.Path();hole.absarc(0, 0, inner, 0, Math.PI * 2, true);shape.holes.push(hole);return shape; }
 const pulsePoints = [[-.67,-.04],[-.3,-.04],[-.08,.51],[.05,-.36],[.24,.15],[.38,-.04],[.67,-.04],[.67,-.14],[.34,-.14],[.26,-.03],[.01,-.63],[-.14,.18],[-.25,-.14],[-.67,-.14]];
 function pulse(group, material, scale = 1, z = .27) { const mesh = raised(group, polygon(pulsePoints), material, .075, z, .018);mesh.scale.set(scale, scale, 1);return mesh; }
 function number(group, text, material, width = 1.35, height = .68, y = 0, z = .31) {
@@ -39,11 +47,15 @@ function materials(tier) {
     silver: { color: '#d6dee8', roughness: .16 },
     gold: { color: '#efb83e', roughness: .17 },
     platinum: { color: '#dbeafa', roughness: .1, iridescence: .28, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 300] },
+    // Icy, strongly iridescent finish so Diamond reads clearly above Platinum.
+    diamond: { color: '#c6ecff', roughness: .03, iridescence: .55, iridescenceIOR: 1.8, iridescenceThicknessRange: [250, 480], clearcoat: 1, clearcoatRoughness: 0 },
   };
   const finish = finishes[tier] || finishes.bronze;
   const physical = (color, props = {}) => new THREE.MeshPhysicalMaterial({ color, metalness: .35, roughness: .23, clearcoat: 1, clearcoatRoughness: .12, ...props });
   return {
     metal: physical(finish.color, { metalness: 1, clearcoat: .25, ...finish }),
+    gem: physical('#dff6ff', { metalness: .1, roughness: 0, clearcoat: 1, clearcoatRoughness: 0, emissive: '#7fd8ff', emissiveIntensity: .25, iridescence: 1, iridescenceIOR: 2.1, iridescenceThicknessRange: [300, 800] }),
+    pitch: physical('#0b7a3b'),
     mint: physical('#1fc795'), blue: physical('#1044d6'), navy: physical('#10264e'), purple: physical('#651ac4'), green: physical('#059555'),
     rainbow: physical(finish.color, { metalness: 1, clearcoat: .35, ...finish }),
   };
@@ -70,6 +82,11 @@ export function createMedal(definition) {
       raised(group, star, m.metal, .07, .28, .018);
     }
     number(group, value, m.metal, 1.12, .43, -.49, .3);
+  } else if (recipe === 'orbit' && definition.perfect) {
+    // Perfect month: the orbit is closed, with a star at its centre.
+    roundLayer(group, 1.12, m.metal, .24, -.14, .055);roundLayer(group, 1.01, m.blue, .05, .15, .025);
+    raised(group, ring(.76, .93), m.metal, .06, .24, .014);
+    raised(group, polygon(Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .25 : .58;return [Math.cos(a) * r, Math.sin(a) * r]; })), m.metal, .09, .26, .022);
   } else if (recipe === 'orbit') {
     roundLayer(group, 1.12, m.metal, .24, -.14, .055);roundLayer(group, 1.01, m.blue, .05, .15, .025);
     for (let i = 0; i < value; i++) {
@@ -101,11 +118,37 @@ export function createMedal(definition) {
     const shield = polygon([[-1,.8],[0,1.12],[1,.8],[.9,-.35],[.5,-.83],[0,-1.1],[-.5,-.83],[-.9,-.35]]);
     raised(group, shield, m.metal, .22, -.13, .045);const inner = raised(group, shield, m.blue, .05, .15, .025);inner.scale.set(.87,.87,1);
     raised(group, polygon([[-.5,.44],[0,.79],[.5,.44],[.5,.29],[0,.61],[-.5,.29]]), m.metal, .05, .28, .018);number(group, value, m.metal, 1.4, .52, -.18);
+  } else if (recipe === 'football') {
+    roundLayer(group, 1.12, m.metal, .24, -.14, .055);roundLayer(group, .99, m.pitch, .055, .15, .025);
+    // A ball: metal disc with dark panels, joined by seams.
+    const ball = roundLayer(group, .47, m.metal, .07, .2, .03);ball.position.y = .2;
+    const centre = raised(group, regular(5, .16), m.navy, .03, .32, .01);centre.position.y = .2;
+    for (let i = 0; i < 5; i++) {
+      const a = Math.PI / 2 + i * Math.PI * 2 / 5, b = a + Math.PI / 5;
+      const patch = raised(group, regular(5, .1, b + Math.PI), m.navy, .03, .31, .01);patch.position.set(Math.cos(b) * .37, .2 + Math.sin(b) * .37, 0);patch.position.z = .31;
+      line(group, [[Math.cos(a) * .16, .2 + Math.sin(a) * .16, .35], [Math.cos(a) * .44, .2 + Math.sin(a) * .44, .33]], m.navy, .018);
+    }
+    // Number on a metal plate so it stays readable on the pitch in every metal.
+    const plate = raised(group, polygon([[-.42,-.76],[.42,-.76],[.48,-.62],[.42,-.46],[-.42,-.46],[-.48,-.62]]), m.metal, .04, .24, .014);plate.position.z = .24;
+    number(group, value, m.navy, .62, .22, -.61, .31);
+  } else if (recipe === 'double') {
+    roundLayer(group, 1.12, m.metal, .24, -.14, .055);roundLayer(group, .99, m.navy, .055, .15, .025);
+    for (const y of [.36, -.08]) { const mesh = pulse(group, m.metal, .62);mesh.position.y = y; }
+    number(group, 'x2', m.metal, .5, .22, -.64, .28);
+  } else if (recipe === 'multisport') {
+    roundLayer(group, 1.12, m.metal, .24, -.14, .055);roundLayer(group, .99, m.purple, .055, .15, .025);
+    for (const [x, y] of [[0, .3], [-.27, -.16], [.27, -.16]]) circle(group, x, y, .3, .33, m.metal, .045);
+    rivet(group, 0, -.01, .33, m.metal, .05);
   } else if (recipe === 'sunrise') {
     roundLayer(group, 1.1, m.metal, .22, -.13);roundLayer(group, .96, m.navy, .05, .15, .025);
     const sun = roundLayer(group, .4, m.metal, .05, .26, .02);sun.position.y = -.1;
     for (let i = 0; i < 7; i++) { const a = i * Math.PI / 6;line(group, [[Math.cos(a) * .58, Math.sin(a) * .58 - .1, .29],[Math.cos(a) * .82, Math.sin(a) * .82 - .1, .29]], m.metal, .026); }
     const horizon = raised(group, polygon([[-.85,-.16],[-.58,-.42],[0,-.6],[.58,-.42],[.85,-.16],[.7,-.66],[0,-.87],[-.7,-.66]]), m.blue, .04, .34, .018);horizon.position.y = -.02;
+  }
+  // Diamond medals carry a large stone at the top of the rim, flanked by two small ones.
+  if (definition.metal === 'diamond') {
+    gem(group, 0, 1.06, .26, m.gem, .24);
+    for (const side of [-1, 1]) { const a = Math.PI / 2 + side * .42;gem(group, Math.cos(a) * 1.07, Math.sin(a) * 1.07, .2, m.gem, .11); }
   }
   const reverse = new THREE.Group();pulse(reverse, m.metal, .55, 0);reverse.rotation.y = Math.PI;reverse.position.z = -.24;group.add(reverse);
   group.rotation.set(.12, -.22, -.035);

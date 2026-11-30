@@ -112,7 +112,27 @@ Clearing browser site data removes the stored data. Moving to another domain or 
 
 Workout data stays in the browser. The app loads its fonts from Google Fonts, so it makes external font requests when online.
 
-Streak medals progress from bronze to platinum: daily streaks of 3/7/14/30 active days, weekly streaks of 4/8/12/26/52 active Monday–Sunday weeks, and monthly streaks of 3/6/12/18/24 active calendar months. Weekly and monthly streaks require at least one workout in each period. They are evaluated for each sport and across all sports; each threshold is awarded once per uninterrupted run and can repeat after a gap. Existing history is included. The Stats collection previews the four most recent unlocked medals and counts without explanatory copy. It follows the Stats sport filter and otherwise shows aggregate all-sport awards only. Opening the collection preserves that scope and displays the full continuous list; its sport filter can reveal other collections.
+Medals come in five metals, from easiest to rarest: Bronze, Silver, Gold, Platinum and Diamond.
+
+| Medal | Bronze | Silver | Gold | Platinum | Diamond |
+| --- | --- | --- | --- | --- | --- |
+| Active days in a week | 3 | 5 | 6 | 7 (Perfect Week) | |
+| Active days in a month | 12 | 16 | 20 | every day (Perfect Month) | |
+| Active days in a year | | | 100 | 200 | |
+| Lifetime active days | 1, 10 | 25, 50 | 100, 250 | 500 | 1,000 |
+| Sports tried | 3 | 5 | 8 | | |
+| Daily streak (days) | 3 | 7 | 14 | 30 | |
+| Weekly streak (weeks) | 4 | 8 | 12 | 26 | 52 |
+| Monthly streak (months) | 3 | 6 | 12 | 18 | 24 |
+| Distance, Running / Walking (km) | 25 | 100 | 500 | 1,000 | |
+| Distance, Cycling (km) | 100 | 500 | 1,000 | 5,000 | |
+| Distance, Swimming (km) | 5 | 25 | 100 | 250 | |
+| Distance, every other sport (km) | 10 | 50 | 100 | 500 | |
+| Football sessions played | 10 | 25 | 50 | 100 | |
+
+Single medals: Mix It Up (3 sports in a week, Silver), Explore More (4 sports in a month, Silver), All Seasons (a workout every month of a year, Gold), Hat-Trick Week (3 football sessions in a week, Silver), Double Session (2+ sessions of one sport on one day, Silver), Multi-Sport Day (2+ different sports on one day, Bronze), Fresh Start (January 1), Earth Day (April 22), Back in Motion (after 14+ days off), Your First Year (first-workout anniversary week, Silver).
+
+Weekly and monthly streaks require at least one workout in each period. Weekly and monthly streaks require at least one workout in each period. They are evaluated for each sport and across all sports; each threshold is awarded once per uninterrupted run and can repeat after a gap. Existing history is included. The Stats collection previews the four most recent unlocked medals and counts without explanatory copy. It follows the Stats sport filter and otherwise shows aggregate all-sport awards only. Opening the collection preserves that scope and displays the full continuous list; its sport filter can reveal other collections.
 
 Medal eligibility is derived from workout history rather than stored as a separate ledger, so log backups also restore eligible medals. Counts represent distinct qualifying periods, with separate medals for each sport and threshold. Editing or removing the supporting workouts recalculates awards. Highlighting and excluding a payment do not affect qualification. Existing history is credited quietly, without a queue of old award popups. Opening a medal shows all of its levels (for example every lifetime-days or streak tier, or a sport's distance tiers), what each one takes, and which you have earned.
 

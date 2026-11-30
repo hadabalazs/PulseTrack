@@ -1,5 +1,5 @@
-import { addDays, addYears, differenceInCalendarDays, differenceInCalendarMonths, format, isValid, parseISO, startOfWeek } from 'date-fns';
-import { DISTANCE_TIERS, STREAK_TIERS, MEDAL_BY_ID, medalAppearance, scopeForSport } from './catalog.js';
+import { addDays, addYears, differenceInCalendarDays, differenceInCalendarMonths, format, getDaysInMonth, isValid, parseISO, startOfWeek } from 'date-fns';
+import { distanceTiersFor, FOOTBALL, FOOTBALL_MATCH_TIERS, STREAK_TIERS, MEDAL_BY_ID, medalAppearance, scopeForSport } from './catalog.js';
 
 const dayKey = date => format(date, 'yyyy-MM-dd');
 const weekKey = date => dayKey(startOfWeek(parseISO(date), { weekStartsOn: 1 }));
@@ -37,8 +37,9 @@ export function evaluateMedals(logs, now = new Date()) {
     }
     for (const [key, periodDays] of periods) {
       const [family, period] = key.split(':');
-      const tiers = family === 'week' ? [3, 5] : family === 'month' ? [12, 20] : [100, 200];
+      const tiers = family === 'week' ? [3, 5, 6, 7] : family === 'month' ? [12, 16, 20] : [100, 200];
       for (const tier of tiers) if (periodDays.length >= tier) emit(`${family}-${tier}`, scope, period, periodDays.slice(0, tier));
+      if (family === 'month' && periodDays.length === getDaysInMonth(parseISO(`${period}-01`))) emit('month-perfect', scope, period, periodDays);
     }
     for (const [cadence, tiers] of Object.entries(STREAK_TIERS)) {
       const keyFor = date => cadence === 'daily' ? date : cadence === 'weekly' ? weekKey(date) : `${date.slice(0, 7)}-01`;
@@ -60,7 +61,7 @@ export function evaluateMedals(logs, now = new Date()) {
       for (const log of days.filter(entry => entry.date.endsWith(suffix))) emit(definition, scope, log.date.slice(0, 4), [log], log.date, 1);
     }
     if (scope !== 'all') {
-      const tiers = DISTANCE_TIERS[entries[0].exercise] || [];
+      const tiers = distanceTiersFor(entries[0].exercise);
       let total = 0;
       const earned = new Set(), evidence = [];
       for (const log of entries) {
@@ -68,9 +69,26 @@ export function evaluateMedals(logs, now = new Date()) {
         total += log.distance; evidence.push(log);
         for (const tier of tiers) if (total >= tier * 1000 && !earned.has(tier)) { emit(`distance-${tier}`, scope, 'lifetime', evidence, log.date, total); earned.add(tier); }
       }
+      // Several sessions of one sport on the same day (entries are sorted by date).
+      const byDay = new Map();
+      for (const log of entries) byDay.set(log.date, [...(byDay.get(log.date) || []), log]);
+      for (const [date, sessions] of byDay) if (sessions.length >= 2) emit('double-session', scope, date, sessions, date, sessions.length);
+      if (entries[0].exercise === FOOTBALL) {
+        // Matches count sessions, so two games on one day count twice.
+        for (const tier of FOOTBALL_MATCH_TIERS) if (entries.length >= tier) emit(`football-${tier}`, scope, 'lifetime', entries.slice(0, tier));
+        const weeks = new Map();
+        for (const log of entries) weeks.set(weekKey(log.date), [...(weeks.get(weekKey(log.date)) || []), log]);
+        for (const [week, sessions] of weeks) if (sessions.length >= 3) emit('football-hattrick', scope, week, sessions.slice(0, 3));
+      }
     }
   }
   // Exploration and continuity are genuinely cross-sport awards.
+  const sportsByDay = new Map();
+  for (const log of valid) {
+    if (!sportsByDay.has(log.date)) sportsByDay.set(log.date, new Map());
+    if (!sportsByDay.get(log.date).has(log.exercise)) sportsByDay.get(log.date).set(log.exercise, log);
+  }
+  for (const [date, sports] of sportsByDay) if (sports.size >= 2) emit('multi-sport-day', 'all', date, [...sports.values()], date, sports.size);
   const firstSports = [...new Map([...valid].reverse().map(log => [log.exercise, log])).values()].sort((a, b) => a.date.localeCompare(b.date));
   for (const tier of [3, 5, 8]) if (firstSports.length >= tier) emit(`explore-${tier}`, 'all', 'lifetime', firstSports.slice(0, tier));
   for (const { family, required } of [{ family: 'week', required: 3 }, { family: 'month', required: 4 }]) {
