@@ -1,15 +1,22 @@
 import { Component } from "react";
+import { format } from "date-fns";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
+import { buildBackup } from "@/lib/backup";
 
-/** Download everything PulseTrack has stored, untouched, so nothing is lost while recovering. */
+/**
+ * Download everything PulseTrack has stored as a normal backup that Settings can restore.
+ * Nothing is cleaned here; `raw` keeps the exact stored text too, in case a value can't be parsed.
+ */
 function downloadRawData() {
-  const data = {};
-  for (const key of Object.values(STORAGE_KEYS)) {
-    try { data[key] = localStorage.getItem(key); } catch { data[key] = null; }
+  const raw = {}, sections = {};
+  for (const [section, key] of Object.entries(STORAGE_KEYS)) {
+    try { raw[key] = localStorage.getItem(key); } catch { raw[key] = null; }
+    try { sections[section] = raw[key] == null ? null : JSON.parse(raw[key]); } catch { sections[section] = null; }
   }
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const backup = { ...buildBackup({ ...sections, logs: Array.isArray(sections.logs) ? sections.logs : [] }), raw };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
   const a = document.createElement("a");
-  a.href = url; a.download = "pulsetrack-raw-data.json"; a.click();
+  a.href = url; a.download = `pulsetrack-backup-${format(new Date(), "yyyy-MM-dd")}-recovery.json`; a.click();
   URL.revokeObjectURL(url);
 }
 

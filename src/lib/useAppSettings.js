@@ -4,6 +4,7 @@ import { useStorageSync } from "@/lib/useStorageSync";
 import { readJSON, writeJSON } from "@/lib/storage";
 import { excludedWeekSet, toggleWeek } from "@/lib/excludedWeeks";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
+import { cleanGoalHistories } from "@/lib/settingsValidation";
 
 const SETTINGS_KEY = STORAGE_KEYS.appSettings;
 const DEFAULTS = {
@@ -23,23 +24,13 @@ function load() {
   if (!parsed || typeof parsed !== "object") return DEFAULTS;
   return {
     ...DEFAULTS, ...parsed,
-    weeklyDistanceGoals: migrateGoals(parsed.weeklyDistanceGoals),
+    weeklyDistanceGoals: cleanGoalHistories(parsed.weeklyDistanceGoals),
     excludedWeeks: [...excludedWeekSet(parsed.excludedWeeks)].sort(),
+    sessionHighlightColor: /^#[0-9a-f]{6}$/i.test(parsed.sessionHighlightColor) ? parsed.sessionHighlightColor : DEFAULTS.sessionHighlightColor,
+    statsSportFilter: typeof parsed.statsSportFilter === "string" ? parsed.statsSportFilter : DEFAULTS.statsSportFilter,
   };
 }
 function save(d) { writeJSON(SETTINGS_KEY, d); }
-
-function migrateGoals(goals) {
-  if (!goals) return {};
-  const out = {};
-  for (const [key, val] of Object.entries(goals)) {
-    if (Array.isArray(val)) { out[key] = val; continue; }
-    if (typeof val === "number" && val > 0) {
-      out[key] = [{ value: val, effectiveFrom: "2000-01-03" }];
-    }
-  }
-  return out;
-}
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 

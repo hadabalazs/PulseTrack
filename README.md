@@ -127,7 +127,7 @@ npm run build
 npm run preview
 ```
 
-If the app ever hits an unexpected error it shows a recovery screen with **Download my data**, which saves everything PulseTrack has stored before you try anything else.
+If the app ever hits an unexpected error it shows a recovery screen with **Download my data**, which saves everything PulseTrack has stored as a backup you can restore from Settings. Backups made by a newer version of the app are refused until the app is updated.
 
 Service workers can retain earlier files during development. If an old version appears, unregister the service worker in browser developer tools and reload. Avoid clearing local storage unless you intend to remove your workout data.
 

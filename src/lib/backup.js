@@ -1,6 +1,8 @@
 import { sanitizeLogs, mergeLogs } from "./logValidation.js";
 import { normalizeCustomSports } from "./sports.js";
 import { excludedWeekSet } from "./excludedWeeks.js";
+import { cleanCostTracker } from "./settingsValidation.js";
+import { STORAGE_KEYS } from "./storageKeys.js";
 
 export const BACKUP_VERSION = 2;
 
@@ -25,7 +27,7 @@ function cleanSettings(settings) {
   if (!isObject(settings)) return null;
   const out = {};
   if (isObject(settings.appSettings)) out.appSettings = settings.appSettings;
-  if (isObject(settings.costTracker) && Array.isArray(settings.costTracker.sports)) out.costTracker = settings.costTracker;
+  if (isObject(settings.costTracker) && Array.isArray(settings.costTracker.sports)) out.costTracker = cleanCostTracker(settings.costTracker);
   if (Array.isArray(settings.trackerSports)) {
     const rows = settings.trackerSports.filter(s => isObject(s) && typeof s.id === "string" && typeof s.sport === "string" && s.sport);
     if (rows.length) out.trackerSports = rows;
@@ -35,17 +37,40 @@ function cleanSettings(settings) {
 }
 
 /**
+ * The crash screen's "Download my data" file from earlier versions: an object of raw
+ * localStorage strings keyed by storage key. Turn it into a full backup when it has logs.
+ */
+function fromRawStorageDump(parsed) {
+  if (!isObject(parsed) || !(STORAGE_KEYS.logs in parsed)) return null;
+  const sections = {};
+  for (const [section, key] of Object.entries(STORAGE_KEYS)) {
+    const raw = parsed[key];
+    if (typeof raw !== "string") { sections[section] = Array.isArray(raw) || isObject(raw) ? raw : null; continue; }
+    try { sections[section] = JSON.parse(raw); } catch { sections[section] = null; }
+  }
+  if (!Array.isArray(sections.logs)) {
+    if (parsed[STORAGE_KEYS.logs] == null) sections.logs = [];
+    else throw new Error("The workouts in this file are damaged and can't be restored.");
+  }
+  return buildBackup(sections);
+}
+
+/**
  * Read a backup file's parsed JSON. Accepts the original format (a bare array of
  * logs, logs only) and the full format ({ app, version, logs, settings }).
  * Throws an Error with a user-facing message when the file isn't a backup.
  */
 export function parseBackup(parsed) {
+  parsed = fromRawStorageDump(parsed) || parsed;
   let rawLogs, settings = null, version = 1;
   if (Array.isArray(parsed)) rawLogs = parsed;
   else if (isObject(parsed) && Array.isArray(parsed.logs)) {
     rawLogs = parsed.logs;
     settings = cleanSettings(parsed.settings);
     version = Number(parsed.version) || 2;
+    if (version > BACKUP_VERSION) {
+      throw new Error("This backup was made by a newer version of PulseTrack. Update the app (refresh it), then try again.");
+    }
   } else {
     throw new Error("This file isn't a PulseTrack backup.");
   }
