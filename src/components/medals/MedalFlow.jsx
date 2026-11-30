@@ -5,6 +5,7 @@ import Modal from '@/components/ui/dialog';
 import { groupMedals } from '@/lib/medals/evaluateMedals';
 import { FAMILY_LABELS, METAL_LABELS, medalTitle, scopeForSport, scopeLabel } from '@/lib/medals/catalog';
 import MedalPoster from './MedalPoster';
+import MedalLevels from './MedalLevels';
 
 const MedalStage = lazy(() => import('./three/MedalStage'));
 class RenderBoundary extends Component {
@@ -48,6 +49,8 @@ export default function MedalFlow({ target, awards, onClose }) {
   const inspect = useCallback(key => {
     savedScroll.current = scrollRef.current?.parentElement.scrollTop || 0;setSelectedKey(key);historyPush('inspector');
   }, [historyPush]);
+  // Moving between levels of one medal stays on the same history entry, so Back still returns to the collection.
+  const switchLevel = useCallback(key => { setSelectedKey(key);if (scrollRef.current) scrollRef.current.parentElement.scrollTop = 0; }, []);
   const back = () => { if (window.history.state?.medalView === 'inspector') window.history.back();else setSelectedKey(null); };
   const fallback = <><Posters groups={selected ? single : groups} onInspect={selected ? undefined : inspect} /><p className="text-xs text-muted-foreground text-center my-3">Medal images are available while 3D loads. If you are offline, reconnect once to load rotation.</p></>;
   return <Modal open fullScreen onClose={onClose} onBack={selectedKey ? back : undefined} title={selected ? medalTitle(selected.definition) : 'Medal collection'} description={selected ? scopeLabel(selected.scopeKey) : 'Your effort, worth collecting.'} returnFocus={target.origin}>
@@ -57,6 +60,7 @@ export default function MedalFlow({ target, awards, onClose }) {
         {selected ? <>
           <RenderBoundary fallback={fallback}><Suspense fallback={fallback}><MedalStage groups={single} inspect /></Suspense></RenderBoundary>
           <div className="text-center max-w-xl mx-auto mt-4"><span className="text-xs font-semibold uppercase tracking-widest text-primary">{FAMILY_LABELS[selected.definition.family]} · {METAL_LABELS[selected.definition.metal]}</span><p className="text-sm mt-2">{selected.definition.rule}</p><p className="font-display font-bold text-lg mt-3">Achieved {selected.count} {selected.count === 1 ? 'time' : 'times'}</p><p className="text-xs text-muted-foreground mt-1">Lifetime count · drag to rotate</p></div>
+          <MedalLevels selected={selected} allGroups={allGroups} onSelect={switchLevel} />
           <div className="max-w-xl mx-auto mt-5 border-t pt-4"><h3 className="text-sm font-semibold mb-2">Achievement history</h3><ul className="space-y-2">{selected.instances.map(instance => <li key={instance.awardId} className="flex items-center gap-2 text-sm rounded-xl bg-muted/40 px-3 py-2"><Award className="w-4 h-4 text-primary shrink-0" /><span>{format(parseISO(instance.earnedDate), 'MMMM d, yyyy')}</span>{target.weekStart && instance.earnedDate >= format(target.weekStart,'yyyy-MM-dd') && instance.earnedDate <= format(new Date(target.weekStart.getFullYear(),target.weekStart.getMonth(),target.weekStart.getDate()+6),'yyyy-MM-dd') && <span className="text-xs text-primary ml-auto">Selected week</span>}</li>)}</ul></div>
         </> : <p className="py-12 text-center text-muted-foreground">This medal no longer qualifies after your workout history changed.</p>}
       </> : <>
