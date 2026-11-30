@@ -79,6 +79,13 @@ export function evaluateMedals(logs, now = new Date()) {
         const weeks = new Map();
         for (const log of entries) weeks.set(weekKey(log.date), [...(weeks.get(weekKey(log.date)) || []), log]);
         for (const [week, sessions] of weeks) if (sessions.length >= 3) emit('football-hattrick', scope, week, sessions.slice(0, 3));
+        // Hat-trick: football on 3 days in a row, earned once per uninterrupted run.
+        let run = [];
+        for (const log of days) {
+          if (!run.length || differenceInCalendarDays(parseISO(log.date), parseISO(run.at(-1).date)) !== 1) run = [];
+          run.push(log);
+          if (run.length === 3) emit('football-hattrick-days', scope, run[0].date, run);
+        }
       }
     }
   }

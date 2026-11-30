@@ -130,7 +130,7 @@ export function createMedal(definition) {
     }
     // Number on a metal plate so it stays readable on the pitch in every metal.
     const plate = raised(group, polygon([[-.42,-.76],[.42,-.76],[.48,-.62],[.42,-.46],[-.42,-.46],[-.48,-.62]]), m.metal, .04, .24, .014);plate.position.z = .24;
-    number(group, value, m.navy, .62, .22, -.61, .31);
+    number(group, definition.badge ?? value, m.navy, .62, .22, -.61, .31);
   } else if (recipe === 'double') {
     roundLayer(group, 1.12, m.metal, .24, -.14, .055);roundLayer(group, .99, m.navy, .055, .15, .025);
     // Two pulses for a double; three, closer together, for three or more sessions.

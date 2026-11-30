@@ -25,7 +25,7 @@ export const GUIDE_SECTIONS = [
       series(`distance-${GENERIC_DISTANCE_TIERS[0]}`, { label: 'Every other sport', scope: 'sport:', counts: scope => isSport(scope) && !listedDistanceScopes.has(scope) }),
     ],
   },
-  { id: 'football', title: 'Football', series: [series('football-10', { label: 'Sessions played', scope: scopeForSport(FOOTBALL), counts: onlyScope(scopeForSport(FOOTBALL)) }), series('football-hattrick', { scope: scopeForSport(FOOTBALL), counts: onlyScope(scopeForSport(FOOTBALL)) })] },
+  { id: 'football', title: 'Football', series: [series('football-10', { label: 'Sessions played', scope: scopeForSport(FOOTBALL), counts: onlyScope(scopeForSport(FOOTBALL)) }), series(['football-hattrick-days', 'football-hattrick'], { label: 'Hat-tricks', scope: scopeForSport(FOOTBALL), counts: onlyScope(scopeForSport(FOOTBALL)) })] },
   {
     id: 'special', title: 'Special',
     series: [series('double-session', { label: 'Same sport, one day', counts: anySport }), series(['multi-sport-day', 'fresh-start', 'earth-day', 'first-year', 'return'], { label: 'One-off medals' })],
