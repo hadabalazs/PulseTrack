@@ -56,7 +56,7 @@ const difficulty = {
   'active-250': 'gold', 'active-500': 'platinum', 'active-1000': 'diamond',
   'explore-5': 'silver', 'explore-8': 'gold', 'first-year': 'silver',
   'football-10': 'bronze', 'football-25': 'silver', 'football-50': 'gold', 'football-100': 'platinum',
-  'football-hattrick': 'silver', 'double-session': 'silver', 'multi-sport-day': 'bronze',
+  'football-hattrick': 'silver', 'double-session': 'gold', 'multi-sport-day': 'silver',
 };
 export const MEDAL_CATALOG = Object.freeze(definitions.map(definition => Object.freeze({ ...definition, metal: definition.metal || difficulty[definition.id] || 'bronze' })));
 // Distance difficulty follows each sport's own progression, not raw kilometres.

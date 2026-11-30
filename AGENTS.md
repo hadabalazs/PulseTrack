@@ -29,7 +29,7 @@ Node version: see `.nvmrc` (Node 22 or 24 LTS).
 ```text
 src/
   main.jsx                 Entry: registers /sw.js, renders <App/>
-  App.jsx                  Routes (/, /stats, /settings), dark mode, root error boundary
+  App.jsx                  Routes (/, /stats, /settings, /medals), dark mode, root error boundary
   components/
     AppErrorBoundary.jsx   Last-resort error screen; "Download my data" saves a restorable backup
     layout/AppLayout.jsx   Header + mobile bottom nav (no back button by design)
@@ -40,7 +40,7 @@ src/
     ui/                    shadcn/ui-style primitives (not linted; keep close to upstream)
   hooks/                   useToday, useLongPress, use-mobile
   lib/                     Pure logic + storage hooks (see below)
-  pages/                   WeeklyTracker, Stats, Settings
+  pages/                   WeeklyTracker, Stats, Settings, MedalGuide (/medals: every medal and its status)
 public/
   sw.js                    Service worker (offline cache)
   manifest.json, icons/    PWA metadata; icons/icon.svg is THE app icon (header uses it too)
@@ -70,6 +70,7 @@ Key modules:
 | `lib/excludedWeeks.js` | Week keys and "leave this week out of averages" helpers |
 | `lib/sessionInteractions.js` | Tap/hold intent on tracker days, `sessionsForDay` |
 | `lib/weeklyDistances.js`, `distanceRecords.js`, `recordStreaks.js`, `currentDailyStreak.js` | Stats maths |
+| `lib/medals/guide.js` | `GUIDE_SECTIONS` / `medalGuide`: how the all-medals page groups and counts medals (a test fails if a medal is missing) |
 | `lib/medals/catalog.js`, `evaluateMedals.js` | Medal definitions, award evaluation (derived from logs, never stored) and `medalLevels` (a medal's sibling tiers; add new tiered medals to `LEVEL_SERIES`) |
 | `lib/subscriptionComparison.js`, `useCostTracker.js` | Subscription cost tracking |
 | `hooks/useToday.js` | Local "today" (yyyy-MM-dd) that rolls over at midnight — use it instead of `new Date()` in render |

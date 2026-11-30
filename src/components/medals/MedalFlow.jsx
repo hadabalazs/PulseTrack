@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format, parseISO } from 'date-fns';
-import { ArrowLeft, Award } from 'lucide-react';
+import { ArrowLeft, Award, ExternalLink } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import Modal from '@/components/ui/dialog';
 import { groupMedals } from '@/lib/medals/evaluateMedals';
 import { FAMILY_LABELS, METAL_LABELS, medalTitle, scopeForSport, scopeLabel } from '@/lib/medals/catalog';
@@ -51,6 +52,17 @@ export default function MedalFlow({ target, awards, onClose }) {
   }, [historyPush]);
   // Moving between levels of one medal stays on the same history entry, so Back still returns to the collection.
   const switchLevel = useCallback(key => { setSelectedKey(key);if (scrollRef.current) scrollRef.current.parentElement.scrollTop = 0; }, []);
+  const navigate = useNavigate();
+  // A browser tab shares this device's data, so the guide opens beside the app. An installed
+  // app (on iOS especially) would open a separate browser without the data, so stay in the app.
+  const standalone = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true);
+  const openGuide = () => {
+    if (!standalone) { window.open('/medals', '_blank', 'noopener'); return; }
+    // Closing unwinds this dialog's history entries first; navigate once that has happened.
+    if (historyRef.current.depth) window.addEventListener('popstate', () => navigate('/medals'), { once: true });
+    else queueMicrotask(() => navigate('/medals'));
+    onClose();
+  };
   const back = () => { if (window.history.state?.medalView === 'inspector') window.history.back();else setSelectedKey(null); };
   const fallback = <><Posters groups={selected ? single : groups} onInspect={selected ? undefined : inspect} /><p className="text-xs text-muted-foreground text-center my-3">Medal images are available while 3D loads. If you are offline, reconnect once to load rotation.</p></>;
   return <Modal open fullScreen onClose={onClose} onBack={selectedKey ? back : undefined} title={selected ? medalTitle(selected.definition) : 'Medal collection'} description={selected ? scopeLabel(selected.scopeKey) : 'Your effort, worth collecting.'} returnFocus={target.origin}>
@@ -72,6 +84,12 @@ export default function MedalFlow({ target, awards, onClose }) {
         <p className="text-[11px] text-muted-foreground mb-3">Bronze → Silver → Gold → Platinum → Diamond · Greater challenges earn rarer metals. Distance tiers follow each sport.</p>
         <p className="text-xs text-muted-foreground mb-2" aria-live="polite">{groups.length} unique medals · {period === 'week' ? 'Counts for the selected week' : 'Lifetime achievement counts'}</p>
         {groups.length ? <RenderBoundary fallback={fallback}><Suspense fallback={fallback}><MedalStage groups={groups} onInspect={inspect} /></Suspense></RenderBoundary> : <div className="text-center text-sm text-muted-foreground py-16"><Award className="w-10 h-10 mx-auto mb-3 opacity-40" />No medals earned in this selection yet.</div>}
+        <div className="border-t mt-6 pt-4 text-center">
+          <button type="button" onClick={openGuide} className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium hover:bg-muted">
+            <Award className="w-4 h-4 text-primary" aria-hidden="true" />See all medals you can unlock{!standalone && <><ExternalLink className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span></>}
+          </button>
+          <p className="text-xs text-muted-foreground mt-2">Every medal, what it takes, and which ones you have.</p>
+        </div>
       </>}
     </div>
   </Modal>;

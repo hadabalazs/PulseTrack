@@ -9,6 +9,7 @@ import WeeklyTracker from "@/pages/WeeklyTracker";
 
 const Stats = lazy(() => import("@/pages/Stats"));
 const Settings = lazy(() => import("@/pages/Settings"));
+const MedalGuide = lazy(() => import("@/pages/MedalGuide"));
 
 function SystemDarkMode() {
   useEffect(() => {
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="/" element={<WeeklyTracker />} />
           <Route path="/stats" element={<Suspense fallback={<RouteFallback />}><Stats /></Suspense>} />
           <Route path="/settings" element={<Suspense fallback={<RouteFallback />}><Settings /></Suspense>} />
+          <Route path="/medals" element={<Suspense fallback={<RouteFallback />}><MedalGuide /></Suspense>} />
         </Route>
         <Route path="*" element={<PageNotFound />} />
       </Routes>
