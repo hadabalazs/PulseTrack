@@ -94,6 +94,16 @@ export function createMedal(definition) {
       shape.absarc(0, 0, .93, a, b, false);shape.lineTo(Math.cos(b) * .76, Math.sin(b) * .76);shape.absarc(0, 0, .76, b, a, true);shape.closePath();raised(group, shape, m.metal, .045, .24, .012);
     }
     number(group, value, m.metal, 1.3, .72);
+  } else if (recipe === 'sun' && definition.legendary) {
+    // Year of Legends: two staggered sunbursts, a purple face and a ring of stones in place of rivets.
+    const burst = (points, outer, inner, phase) => polygon(Array.from({ length: points * 2 }, (_, i) => { const a = phase + i * Math.PI / points, r = i % 2 ? inner : outer;return [Math.cos(a) * r, Math.sin(a) * r]; }));
+    raised(group, burst(16, 1.3, 1.02, Math.PI / 2 + Math.PI / 16), m.metal, .16, -.17, .03);
+    raised(group, burst(16, 1.18, .98, Math.PI / 2), m.rainbow, .2, -.11, .035);
+    roundLayer(group, .93, m.metal, .08, .13);roundLayer(group, .84, m.purple, .04, .24, .025);
+    raised(group, ring(.74, .79), m.metal, .03, .27, .01);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6;if (i !== 3) gem(group, Math.cos(a) * .66, Math.sin(a) * .66, .32, m.gem, .045); }
+    const crest = raised(group, polygon(Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .09 : .21;return [Math.cos(a) * r, Math.sin(a) * r]; })), m.metal, .06, .28, .015);crest.position.y = .34;
+    number(group, value, m.metal, .92, .4, -.14, .32);
   } else if (recipe === 'sun' || recipe === 'anniversary') {
     const star = polygon(Array.from({ length: 24 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 12, r = i % 2 ? 1.02 : 1.24;return [Math.cos(a) * r, Math.sin(a) * r]; }));
     raised(group, star, m.metal, .2, -.13, .035);roundLayer(group, .91, m.metal, .08, .13);roundLayer(group, .82, m.navy, .04, .24, .025);number(group, value, m.metal, 1.32, .59, 0, .32);
@@ -117,7 +127,7 @@ export function createMedal(definition) {
   } else if (recipe === 'distance') {
     const shield = polygon([[-1,.8],[0,1.12],[1,.8],[.9,-.35],[.5,-.83],[0,-1.1],[-.5,-.83],[-.9,-.35]]);
     raised(group, shield, m.metal, .22, -.13, .045);const inner = raised(group, shield, m.blue, .05, .15, .025);inner.scale.set(.87,.87,1);
-    raised(group, polygon([[-.5,.44],[0,.79],[.5,.44],[.5,.29],[0,.61],[-.5,.29]]), m.metal, .05, .28, .018);number(group, value, m.metal, 1.4, .52, -.18);
+    raised(group, polygon([[-.5,.44],[0,.79],[.5,.44],[.5,.29],[0,.61],[-.5,.29]]), m.metal, .05, .28, .018);number(group, value, m.metal, String(value).length > 4 ? 1.2 : 1.4, .52, -.18);
   } else if (recipe === 'football') {
     roundLayer(group, 1.12, m.metal, .24, -.14, .055);roundLayer(group, .99, m.pitch, .055, .15, .025);
     // A ball: metal disc with dark panels, joined by seams.

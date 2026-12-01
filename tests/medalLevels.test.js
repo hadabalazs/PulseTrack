@@ -16,10 +16,10 @@ test('a medal lists its sibling levels easiest first, with their metals', () => 
 
 test('distance levels follow the sport, with that sport\'s metals', () => {
   assert.deepEqual(medalLevels('distance-25', 'sport:Swimming').map(d => [d.value, d.metal]),
-    [[5, 'bronze'], [25, 'silver'], [100, 'gold'], [250, 'platinum']]);
-  assert.deepEqual(medalLevels('distance-100', 'sport:Cycling').map(d => d.value), [100, 500, 1000, 5000]);
-  assert.deepEqual(medalLevels('distance-50', 'sport:Football').map(d => [d.value, d.metal]), [[10, 'bronze'], [50, 'silver'], [100, 'gold'], [500, 'platinum']]);
-  assert.deepEqual(medalLevels('distance-10', 'sport:Yoga').map(d => d.value), [10, 50, 100, 500]);
+    [[5, 'bronze'], [25, 'silver'], [100, 'gold'], [250, 'platinum'], [500, 'diamond']]);
+  assert.deepEqual(medalLevels('distance-100', 'sport:Cycling').map(d => d.value), [100, 500, 1000, 5000, 10000]);
+  assert.deepEqual(medalLevels('distance-50', 'sport:Football').map(d => [d.value, d.metal]), [[10, 'bronze'], [50, 'silver'], [100, 'gold'], [500, 'platinum'], [1000, 'diamond']]);
+  assert.deepEqual(medalLevels('distance-10', 'sport:Yoga').map(d => d.value), [10, 50, 100, 500, 1000]);
 });
 
 test('one-off medals have a single level and unknown ids have none', () => {

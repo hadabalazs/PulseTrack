@@ -17,7 +17,7 @@ test('the guide lists every medal in the catalog', () => {
 test('distance ladders are shown per sport, with a general one for other sports', () => {
   const distance = medalGuide([]).sections.find(s => s.id === 'distance');
   assert.deepEqual(distance.series.map(e => e.label), ['Running', 'Walking', 'Cycling', 'Swimming', 'Every other sport']);
-  assert.deepEqual(distance.series.at(-1).levels.map(l => [l.definition.value, l.definition.metal]), [[10, 'bronze'], [50, 'silver'], [100, 'gold'], [500, 'platinum']]);
+  assert.deepEqual(distance.series.at(-1).levels.map(l => [l.definition.value, l.definition.metal]), [[10, 'bronze'], [50, 'silver'], [100, 'gold'], [500, 'platinum'], [1000, 'diamond']]);
 });
 
 test('earned counts come from the right scopes', () => {

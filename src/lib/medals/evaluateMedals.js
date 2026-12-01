@@ -37,7 +37,7 @@ export function evaluateMedals(logs, now = new Date()) {
     }
     for (const [key, periodDays] of periods) {
       const [family, period] = key.split(':');
-      const tiers = family === 'week' ? [3, 5, 6, 7] : family === 'month' ? [12, 16, 20] : [100, 200];
+      const tiers = family === 'week' ? [3, 5, 6, 7] : family === 'month' ? [12, 16, 20] : [25, 50, 100, 200, 300];
       for (const tier of tiers) if (periodDays.length >= tier) emit(`${family}-${tier}`, scope, period, periodDays.slice(0, tier));
       if (family === 'month' && periodDays.length === getDaysInMonth(parseISO(`${period}-01`))) emit('month-perfect', scope, period, periodDays);
     }

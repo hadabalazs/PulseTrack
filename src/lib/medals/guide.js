@@ -15,7 +15,7 @@ const series = (first, { label, scope = 'all', counts = allSports } = {}) => ({ 
 export const GUIDE_SECTIONS = [
   { id: 'weekly', title: 'Weekly', note: 'Monday–Sunday weeks, all sports together.', series: [series('week-3', { label: 'Active days' }), series('week-explore')] },
   { id: 'monthly', title: 'Monthly', note: 'Calendar months, all sports together.', series: [series('month-12', { label: 'Active days' }), series('month-explore')] },
-  { id: 'yearly', title: 'Yearly', note: 'Calendar years, all sports together.', series: [series('year-100', { label: 'Active days' }), series('year-months')] },
+  { id: 'yearly', title: 'Yearly', note: 'Calendar years, all sports together.', series: [series('year-25', { label: 'Active days' }), series('year-months')] },
   { id: 'lifetime', title: 'Lifetime', series: [series('active-1', { label: 'Active days' }), series('explore-3', { label: 'Sports tried' })] },
   { id: 'streaks', title: 'Streaks', note: 'Consecutive periods with at least one workout.', series: [series('streak-daily-3', { label: 'Daily' }), series('streak-weekly-4', { label: 'Weekly' }), series('streak-monthly-3', { label: 'Monthly' })] },
   {
