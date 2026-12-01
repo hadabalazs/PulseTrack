@@ -22,10 +22,10 @@ export default function SportFilter({ sports, value, onChange }) {
   const dotColour = value === "all" ? null : colourFor(value, sports);
 
   const TriggerButton = (
-    <button type="button" className="inline-flex items-center gap-2 h-9 pl-3 pr-2.5 rounded-xl border bg-card text-sm font-medium hover:border-primary/30 transition-colors select-none">
+    <button type="button" className="inline-flex items-center gap-2 h-9 pl-3 pr-2.5 min-w-0 max-w-full rounded-xl border bg-card text-sm font-medium hover:border-primary/30 transition-colors select-none">
       <ListFilter className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
       {dotColour && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: dotColour }} />}
-      <span className="truncate max-w-[140px]">{label}</span>
+      <span className="truncate min-w-0 max-w-[140px]">{label}</span>
       <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
     </button>
   );

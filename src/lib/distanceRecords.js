@@ -33,3 +33,10 @@ export function weeklyDistanceRecords(logs) {
   }
   return distanceRecords([...weeks.values()]);
 }
+
+/** The newest `limit` records of one sport's history (still oldest first), and how many are left out. */
+export function latestRecords(records, limit = 5) {
+  const list = Array.isArray(records) ? records : [];
+  const size = Number.isInteger(limit) && limit > 0 ? limit : list.length;
+  return { shown: list.slice(-size), hidden: Math.max(0, list.length - size) };
+}

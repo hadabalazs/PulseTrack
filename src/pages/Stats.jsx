@@ -1,9 +1,9 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useWorkoutLogs } from "@/lib/useWorkoutLogs";
 import { useAppSettings } from "@/lib/useAppSettings";
 import { enrichLogs } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { BarChart3, TrendingUp, Layers, Calendar, Settings, History } from "lucide-react";
+import { BarChart3, TrendingUp, Layers, Calendar, Settings, History, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import StatsCards from "@/components/stats/StatsCards";
 import WorkoutChart from "@/components/stats/WorkoutChart";
@@ -35,6 +35,7 @@ export default function Stats() {
   const [lifetimeCostOpen, setLifetimeCostOpen] = useState(false);
   const { logs: rawLogs } = useWorkoutLogs();
   const [medalTarget, setMedalTarget] = useState(null);
+  const filterRef = useRef(null);
   const medals = useMedals(rawLogs);
   const { appSettings, updateSetting, setWeeklyGoal } = useAppSettings();
   const { settings: costSettings } = useCostTracker();
@@ -60,21 +61,24 @@ export default function Stats() {
 
   return (
     <div className="space-y-6">
+      <div>
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl font-bold tracking-tight">Statistics</h1>
-          <p className="text-sm text-muted-foreground mt-1 truncate">
-            {isFiltered ? `Showing ${selectedSport} only` : "Your workout history at a glance"}
-          </p>
+        <h1 className="font-display text-2xl font-bold tracking-tight shrink-0">Statistics</h1>
+        <div ref={filterRef} className="flex items-center gap-1.5 min-w-0">
+          <SportFilter sports={allSports} value={selectedSport} onChange={(v) => updateSetting("statsSportFilter", v)} />
+          {isFiltered && (
+            <button type="button" onClick={() => {
+              updateSetting("statsSportFilter", "all");
+              // This button disappears; keep keyboard focus on the filter.
+              requestAnimationFrame(() => filterRef.current?.querySelector("button")?.focus());
+            }} aria-label="Clear filter" title="Clear filter"
+              className="h-9 w-9 shrink-0 rounded-xl border bg-card flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary/30 select-none"><X className="w-4 h-4" /></button>
+          )}
         </div>
       </div>
-
-      <div className="flex items-center justify-between gap-2">
-        <SportFilter sports={allSports} value={selectedSport} onChange={(v) => updateSetting("statsSportFilter", v)} />
-        {isFiltered && (
-          <button onClick={() => updateSetting("statsSportFilter", "all")}
-            className="text-xs text-primary font-medium hover:underline select-none shrink-0">Clear filter</button>
-        )}
+      <p className="text-sm text-muted-foreground mt-1 truncate">
+        {isFiltered ? `Showing ${selectedSport} only` : "Your workout history at a glance"}
+      </p>
       </div>
 
       <StatsCards logs={filteredLogs} excludedWeeks={excludedWeeks} />
