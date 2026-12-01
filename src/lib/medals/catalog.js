@@ -14,16 +14,21 @@ add('month-16', 'Month in Motion', 'monthly', '16 active days in a calendar mont
 add('month-20', 'Relentless Month', 'monthly', '20 active days in a calendar month.', 'orbit', 20);
 add('month-perfect', 'Perfect Month', 'monthly', 'A workout on every day of a calendar month.', 'orbit', 31, { perfect: true });
 add('month-explore', 'Explore More', 'monthly', '4 different sports in a calendar month.', 'prism', 4);
+add('year-25', 'Year Starter', 'yearly', '25 active days in a calendar year.', 'sun', 25);
+add('year-50', 'Steady Year', 'yearly', '50 active days in a calendar year.', 'sun', 50);
 add('year-100', 'Century Year', 'yearly', '100 active days in a calendar year.', 'sun', 100);
 add('year-200', 'Year in Motion', 'yearly', '200 active days in a calendar year.', 'sun', 200);
+// The top yearly level has its own design: a double sunburst set with a ring of stones.
+add('year-300', 'Year of Legends', 'yearly', '300 active days in a calendar year.', 'sun', 300, { legendary: true });
 add('year-months', 'All Seasons', 'yearly', 'At least one workout in every month of a calendar year.', 'sun', 12);
 for (const value of [1, 10, 25, 50, 100, 250, 500, 1000]) {
   add(`active-${value}`, value === 1 ? 'First Step' : value >= 250 ? 'The Long Game' : 'Building Momentum', 'lifetime', value === 1 ? 'Your first recorded workout.' : `${value.toLocaleString()} lifetime active days.`, value >= 250 ? 'infinity' : 'pulse', value);
 }
 for (const value of [3, 5, 8]) add(`explore-${value}`, 'Sport Explorer', 'lifetime', `Try ${value} different sports.`, 'prism', value);
-export const DISTANCE_TIERS = { Running: [25, 100, 500, 1000], Walking: [25, 100, 500, 1000], Cycling: [100, 500, 1000, 5000], Swimming: [5, 25, 100, 250] };
+export const DISTANCE_TIERS = { Running: [25, 100, 500, 1000, 2000], Walking: [25, 100, 500, 1000, 2000], Cycling: [100, 500, 1000, 5000, 10000], Swimming: [5, 25, 100, 250, 500] };
 // Every other sport (Football, custom sports…) uses one general distance ladder.
-export const GENERIC_DISTANCE_TIERS = [10, 50, 100, 500];
+// Each ladder runs Bronze → Diamond; Diamond is double the Platinum distance.
+export const GENERIC_DISTANCE_TIERS = [10, 50, 100, 500, 1000];
 export const distanceTiersFor = sport => ownValue(DISTANCE_TIERS, sport) || GENERIC_DISTANCE_TIERS;
 for (const value of [...new Set([...Object.values(DISTANCE_TIERS), GENERIC_DISTANCE_TIERS].flat())].sort((a, b) => a - b)) add(`distance-${value}`, 'Going the Distance', 'lifetime', `${value.toLocaleString()} cumulative kilometres in this sport.`, 'distance', value);
 // Football has its own collection: matches played, and a hat-trick of matches in one week.
@@ -57,7 +62,7 @@ const metals = Object.keys(METAL_LABELS);
 const difficulty = {
   'week-3': 'bronze', 'week-5': 'silver', 'week-6': 'gold', 'week-7': 'platinum', 'week-explore': 'silver',
   'month-12': 'bronze', 'month-16': 'silver', 'month-20': 'gold', 'month-perfect': 'platinum', 'month-explore': 'silver',
-  'year-100': 'gold', 'year-200': 'platinum', 'year-months': 'gold',
+  'year-25': 'bronze', 'year-50': 'silver', 'year-100': 'gold', 'year-200': 'platinum', 'year-300': 'diamond', 'year-months': 'gold',
   'active-25': 'silver', 'active-50': 'silver', 'active-100': 'gold',
   'active-250': 'gold', 'active-500': 'platinum', 'active-1000': 'diamond',
   'explore-5': 'silver', 'explore-8': 'gold', 'first-year': 'silver',
@@ -84,7 +89,7 @@ export const posterPath = definition => `/medals/${definition.id}-${definition.m
 const LEVEL_SERIES = [
   ['week-3', 'week-5', 'week-6', 'week-7'],
   ['month-12', 'month-16', 'month-20', 'month-perfect'],
-  ['year-100', 'year-200'],
+  ['year-25', 'year-50', 'year-100', 'year-200', 'year-300'],
   [1, 10, 25, 50, 100, 250, 500, 1000].map(value => `active-${value}`),
   [3, 5, 8].map(value => `explore-${value}`),
   FOOTBALL_MATCH_TIERS.map(value => `football-${value}`),

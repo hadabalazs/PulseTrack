@@ -118,16 +118,16 @@ Medals come in five metals, from easiest to rarest: Bronze, Silver, Gold, Platin
 | --- | --- | --- | --- | --- | --- |
 | Active days in a week | 3 | 5 | 6 | 7 (Perfect Week) | |
 | Active days in a month | 12 | 16 | 20 | every day (Perfect Month) | |
-| Active days in a year | | | 100 | 200 | |
+| Active days in a year | 25 | 50 | 100 | 200 | 300 |
 | Lifetime active days | 1, 10 | 25, 50 | 100, 250 | 500 | 1,000 |
 | Sports tried | 3 | 5 | 8 | | |
 | Daily streak (days) | 3 | 7 | 14 | 30 | |
 | Weekly streak (weeks) | 4 | 8 | 12 | 26 | 52 |
 | Monthly streak (months) | 3 | 6 | 12 | 18 | 24 |
-| Distance, Running / Walking (km) | 25 | 100 | 500 | 1,000 | |
-| Distance, Cycling (km) | 100 | 500 | 1,000 | 5,000 | |
-| Distance, Swimming (km) | 5 | 25 | 100 | 250 | |
-| Distance, every other sport (km) | 10 | 50 | 100 | 500 | |
+| Distance, Running / Walking (km) | 25 | 100 | 500 | 1,000 | 2,000 |
+| Distance, Cycling (km) | 100 | 500 | 1,000 | 5,000 | 10,000 |
+| Distance, Swimming (km) | 5 | 25 | 100 | 250 | 500 |
+| Distance, every other sport (km) | 10 | 50 | 100 | 500 | 1,000 |
 | Football sessions played | 10 | 25 | 50 | 100 | |
 | Sessions of one sport on one day | | | 2 (Double Session) | 3 (Triple Session) | 5 (Five-Session Day) |
 
@@ -154,7 +154,7 @@ If the app ever hits an unexpected error it shows a recovery screen with **Downl
 
 Service workers can retain earlier files during development. If an old version appears, unregister the service worker in browser developer tools and reload. Avoid clearing local storage unless you intend to remove your workout data.
 
-Medal thumbnails are bundled locally. Bronze, silver, gold, and platinum finishes follow challenge difficulty; distance tiers follow each sport’s own ladder. Three.js is a separate lazy-loaded chunk fetched only when opening an interactive view. Once visited online, that view can work offline. An uncached renderer or unavailable WebGL falls back to medal images, names, counts, and rules. No API key, paid service, or external 3D app is required.
+Medal thumbnails are bundled locally. Bronze, silver, gold, platinum and diamond finishes follow challenge difficulty; distance tiers follow each sport’s own ladder, with Diamond at double the Platinum distance. Year of Legends (300 active days in a year) has its own design: a double sunburst set with a ring of stones. Three.js is a separate lazy-loaded chunk fetched only when opening an interactive view. Once visited online, that view can work offline. An uncached renderer or unavailable WebGL falls back to medal images, names, counts, and rules. No API key, paid service, or external 3D app is required.
 
 ## Deployment
 

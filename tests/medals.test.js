@@ -207,3 +207,24 @@ test('3 and 5 sessions of one sport on one day earn Triple Session and Five-Sess
   assert.equal(matching(logs,'five-session','sport:Swimming')[0].metricValue,5);
   assert.equal(matching(logs,'triple-session','sport:Running').length,0);
 });
+test('yearly active-day ladder runs 25 → 300, each once per year, with Diamond at 300', () => {
+  const logs = days('2025-01-01',300);
+  const earned = id => matching(logs,id).map(a=>[a.periodKey,a.earnedDate]);
+  assert.deepEqual(earned('year-25'),[['2025','2025-01-25']]);
+  assert.deepEqual(earned('year-50'),[['2025','2025-02-19']]);
+  assert.deepEqual(earned('year-300'),[['2025','2025-10-27']]);
+  assert.equal(matching(logs.slice(0,299),'year-300').length,0);
+  // Days split across a new year don't add up.
+  assert.equal(matching(days('2025-07-01',300),'year-300').length,0);
+  assert.deepEqual(MEDAL_CATALOG.filter(d=>d.id.startsWith('year-')&&d.id!=='year-months').map(d=>[d.value,d.metal]),[[25,'bronze'],[50,'silver'],[100,'gold'],[200,'platinum'],[300,'diamond']]);
+});
+test('Diamond distance is double each sport\'s Platinum and uses that sport\'s ladder', () => {
+  const km = (sport, total) => [log('2026-03-01',sport,{id:`${sport}-a`,distance:total*500}),log('2026-03-02',sport,{id:`${sport}-b`,distance:total*500})];
+  const logs = [...km('Running',2000),...km('Swimming',499.999),...km('Cycling',10000),...km('Rowing',1000)];
+  const top = sport => evaluateMedals(logs,now).filter(a=>a.scopeKey===scopeForSport(sport)&&a.definitionId.startsWith('distance-')).map(a=>a.tier).sort((a,b)=>a-b).map(v=>`distance-${v}`).at(-1);
+  assert.equal(top('Running'),'distance-2000');
+  assert.equal(top('Swimming'),'distance-250');
+  assert.equal(top('Cycling'),'distance-10000');
+  assert.equal(top('Rowing'),'distance-1000');
+  assert.equal(matching(logs,'distance-2000').at(-1).earnedDate,'2026-03-02');
+});
