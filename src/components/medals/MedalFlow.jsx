@@ -16,9 +16,9 @@ class RenderBoundary extends Component {
 }
 // Same layout as MedalStage (images in place of 3D), so nothing jumps when three.js arrives.
 function Posters({ groups, inspect, onInspect }) {
-  if (inspect) return <div className="relative"><MedalPoster definition={groups[0].definition} className="block w-full h-[min(46dvh,400px)]" /></div>;
+  if (inspect) return <div className="relative"><MedalPoster eager definition={groups[0].definition} className="block w-full h-[min(46dvh,400px)]" /></div>;
   return <div className="relative medal-browser-grid">{groups.map(group => <div key={group.key} className="min-w-0 relative">
-    <button type="button" className="relative block w-full medal-browser-stage" aria-label={`Inspect ${medalTitle(group.definition)}`} onClick={() => onInspect?.(group.key)}><MedalPoster definition={group.definition} className="absolute inset-0 w-full h-full" /></button>
+    <button type="button" className="relative block w-full medal-browser-stage" aria-label={`Inspect ${medalTitle(group.definition)}`} onClick={() => onInspect?.(group.key)}><MedalPoster eager definition={group.definition} className="absolute inset-0 w-full h-full" /></button>
     <div className="text-center px-1 pb-2"><p className="text-[11px] text-muted-foreground truncate">{METAL_LABELS[group.definition.metal]} · {scopeLabel(group.scopeKey)}</p><p className="text-xs font-display font-semibold mt-0.5 line-clamp-2 min-h-8 flex items-center justify-center">{medalTitle(group.definition)}</p><p className="text-[11px] text-muted-foreground mt-0.5">Achieved {group.count} {group.count === 1 ? 'time' : 'times'}</p></div>
   </div>)}</div>;
 }

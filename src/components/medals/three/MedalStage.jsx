@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import * as THREE from 'three';
 import { createMedal, createStudio, createView, disposeModel } from './models';
@@ -6,7 +6,7 @@ import { METAL_LABELS, medalTitle, scopeLabel } from '@/lib/medals/catalog';
 import MedalPoster from '../MedalPoster';
 
 export default function MedalStage({ groups, inspect = false, onInspect = null }) {
-  const rootRef = useRef(null), canvasRef = useRef(null), rotationsRef = useRef(new Map());
+  const rootRef = useRef(null), canvasRef = useRef(null), rotationsRef = useRef(new Map()), drawRef = useRef(null);
   const [ready, setReady] = useState(false), [failed, setFailed] = useState(false), [retry, setRetry] = useState(0);
   useEffect(() => {
     const root = rootRef.current, canvas = canvasRef.current;
@@ -57,6 +57,7 @@ export default function MedalStage({ groups, inspect = false, onInspect = null }
         });
         root.dataset.activeModels = String(views.size);
       };
+      drawRef.current = draw;
       const scheduleDraw = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0;draw(); }); };
       const bind = (element, name, handler) => { element.addEventListener(name, handler);removers.push(() => element.removeEventListener(name, handler)); };
       for (const [index, stage] of stages.entries()) {
@@ -88,20 +89,23 @@ export default function MedalStage({ groups, inspect = false, onInspect = null }
       observer = new ResizeObserver(scheduleDraw);observer.observe(root);draw();setReady(true);
     } catch { setFailed(true); }
     return () => {
-      observer?.disconnect();removers.forEach(remove => remove());cancelAnimationFrame(frame);
+      drawRef.current = null;observer?.disconnect();removers.forEach(remove => remove());cancelAnimationFrame(frame);
       views.forEach((view, key) => { rotationsRef.current.set(key, view.model.rotation.toArray());disposeModel(view.model); });environment?.dispose();renderer?.dispose();
       // React may reuse this canvas on an effect refresh or StrictMode probe.
       // Lose the context only after the actual canvas has left the document.
       queueMicrotask(() => { if (!canvas.isConnected) renderer?.forceContextLoss(); });
     };
   }, [groups, inspect, onInspect, retry]);
+  // A drawing made while the canvas was hidden may be discarded by the browser, so draw again
+  // in the same frame the canvas is revealed; otherwise the medals blink out for one frame.
+  useLayoutEffect(() => { if (ready) drawRef.current?.(); }, [ready]);
 
   return <>
     <div ref={rootRef} className={`relative ${inspect ? '' : 'medal-browser-grid'}`} data-render-ready={ready}>
       <canvas key={retry} ref={canvasRef} className={`absolute left-0 top-0 w-full pointer-events-none ${ready ? '' : 'invisible'}`} aria-hidden="true" />
       {groups.map(group => <div key={group.key} className="min-w-0 relative">
         <button type="button" data-medal-stage className={`relative block w-full select-none ${inspect ? 'touch-none' : 'touch-pan-y'} ${inspect ? 'h-[min(46dvh,400px)]' : 'medal-browser-stage'}`} aria-label={`${inspect ? 'Rotate' : 'Inspect'} ${medalTitle(group.definition)}. Drag or use arrow keys to rotate.`}>
-          <MedalPoster definition={group.definition} className={`absolute inset-0 w-full h-full ${ready ? 'invisible' : ''}`} />
+          <MedalPoster eager definition={group.definition} className={`absolute inset-0 w-full h-full ${ready ? 'invisible' : ''}`} />
         </button>
         {!inspect && <>
           <button type="button" className="absolute right-0 top-0 h-11 w-11 flex items-center justify-center text-primary rounded-xl hover:bg-muted" aria-label={`Inspect ${medalTitle(group.definition)}`} onClick={() => onInspect(group.key)}><ArrowUpRight className="h-4 w-4" /></button>
