@@ -6,10 +6,13 @@ import { excludedWeekSet, toggleWeek } from "@/lib/excludedWeeks";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { cleanGoalHistories } from "@/lib/settingsValidation";
 import { ownValue, setOwn } from "@/lib/objects";
+import { cleanTracking, withSportMetric } from "@/lib/trackingMetrics";
 
 const SETTINGS_KEY = STORAGE_KEYS.appSettings;
 const DEFAULTS = {
-  trackDistance: false,
+  // What sessions log: "none" | "distance" | "time" | "reps", plus per-sport overrides.
+  trackingMetric: "none",
+  sportMetrics: {},
   showSessionHighlights: true,
   sessionHighlightColor: "#3b82f6",
   statsSportFilter: "all",
@@ -23,8 +26,11 @@ const DEFAULTS = {
 function load() {
   const parsed = readJSON(SETTINGS_KEY, null);
   if (!parsed || typeof parsed !== "object") return DEFAULTS;
+  // Older settings stored `trackDistance: boolean`; cleanTracking turns it into trackingMetric.
+  const { trackDistance: _legacy, ...rest } = parsed;
   return {
-    ...DEFAULTS, ...parsed,
+    ...DEFAULTS, ...rest,
+    ...cleanTracking(parsed),
     weeklyDistanceGoals: cleanGoalHistories(parsed.weeklyDistanceGoals),
     excludedWeeks: [...excludedWeekSet(parsed.excludedWeeks)].sort(),
     sessionHighlightColor: /^#[0-9a-f]{6}$/i.test(parsed.sessionHighlightColor) ? parsed.sessionHighlightColor : DEFAULTS.sessionHighlightColor,
@@ -84,5 +90,14 @@ export function useAppSettings() {
     });
   }, []);
 
-  return { appSettings, updateSetting, setWeeklyGoal, toggleExcludedWeek };
+  /** Give one sport its own metric, or pass null to make it follow the default again. */
+  const setSportMetric = useCallback((sport, metric) => {
+    setAppSettings(prev => {
+      const next = { ...prev, sportMetrics: withSportMetric(prev.sportMetrics, sport, metric) };
+      save(next);
+      return next;
+    });
+  }, []);
+
+  return { appSettings, updateSetting, setWeeklyGoal, toggleExcludedWeek, setSportMetric };
 }

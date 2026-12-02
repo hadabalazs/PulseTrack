@@ -6,11 +6,13 @@ import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { readJSON } from "@/lib/storage";
 import { useAppSettings } from "@/lib/useAppSettings";
 import { Button } from "@/components/ui/button";
-import { Trash2, Moon, Smartphone, Dumbbell, Download, Upload, CheckCircle, AlertCircle, Ruler, Share2, FileSpreadsheet } from "lucide-react";
+import { Trash2, Moon, Smartphone, Dumbbell, Download, Upload, CheckCircle, AlertCircle, Share2, FileSpreadsheet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CustomSportsSettings from "@/components/settings/CustomSportsSettings";
 import ExportButton from "@/components/settings/ExportButton";
 import ExcludedWeeksSettings from "@/components/settings/ExcludedWeeksSettings";
+import TrackingSettings from "@/components/settings/TrackingSettings";
+import DeleteAllDialog from "@/components/settings/DeleteAllDialog";
 
 function Toggle({ checked, onChange, label }) {
   return (
@@ -37,8 +39,8 @@ function buildBackupFile(logs) {
 
 export default function Settings() {
   const { logs, clearAll } = useWorkoutLogs();
-  const { appSettings, updateSetting, toggleExcludedWeek } = useAppSettings();
-  const [confirmingClear, setConfirmingClear] = useState(false);
+  const { appSettings, updateSetting, toggleExcludedWeek, setSportMetric } = useAppSettings();
+  const [confirmingClear, setConfirmingClear] = useState(null); // the button that opened the dialog
   const [importStatus, setImportStatus] = useState(null);
   const [importMessage, setImportMessage] = useState("");
   const [importMode, setImportMode] = useState(null);
@@ -122,16 +124,7 @@ export default function Settings() {
 
       <CustomSportsSettings />
 
-      <div className="rounded-2xl bg-card border p-6 space-y-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0"><Ruler className="w-5 h-5 text-primary"/></div>
-          <div className="flex-1"><h3 className="font-display font-semibold">Tracking Options</h3><p className="text-sm text-muted-foreground mt-1">Customise what data you log per session.</p></div>
-        </div>
-        <div className="flex items-center justify-between py-1">
-          <div><p className="text-sm font-medium">Track distance (metres)</p><p className="text-xs text-muted-foreground mt-0.5">Log exercise distance and see distance stats</p></div>
-          <Toggle label="Track distance (metres)" checked={appSettings.trackDistance} onChange={v=>updateSetting("trackDistance",v)}/>
-        </div>
-      </div>
+      <TrackingSettings settings={appSettings} onDefaultChange={v => updateSetting("trackingMetric", v)} onSportChange={setSportMetric} />
 
       <div className="rounded-2xl bg-card border p-6 space-y-4">
         <div><h3 className="font-display font-semibold">Session Highlights</h3><p className="text-sm text-muted-foreground mt-1">Hold a checked session on the tracker to highlight it or exclude its payment.</p></div>
@@ -192,7 +185,7 @@ export default function Settings() {
       <div className="rounded-2xl bg-card border p-6 space-y-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center shrink-0"><FileSpreadsheet className="w-5 h-5 text-emerald-500"/></div>
-          <div className="flex-1"><h3 className="font-display font-semibold">Export to Excel</h3><p className="text-sm text-muted-foreground mt-1">Download all {logs.length} workout{logs.length!==1?"s":""} as a spreadsheet (sport, date, day, distance). This is for viewing only and can't be restored.</p></div>
+          <div className="flex-1"><h3 className="font-display font-semibold">Export to Excel</h3><p className="text-sm text-muted-foreground mt-1">Download all {logs.length} workout{logs.length!==1?"s":""} as a spreadsheet (sport, date, day, distance, time, reps). This is for viewing only and can't be restored.</p></div>
         </div>
         <ExportButton logs={logs} />
       </div>
@@ -202,8 +195,8 @@ export default function Settings() {
           <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center shrink-0"><Trash2 className="w-5 h-5 text-destructive"/></div>
           <div className="flex-1"><h3 className="font-display font-semibold text-destructive">Delete All Workouts</h3><p className="text-sm text-muted-foreground mt-1">Permanently delete all {logs.length} workout log{logs.length!==1?"s":""} from this device. Settings, sports and subscriptions are kept.</p></div>
         </div>
-        {confirmingClear?<div className="flex gap-2"><Button variant="destructive" onClick={()=>{clearAll();setConfirmingClear(false);}} className="select-none">Yes, delete all workouts</Button><Button variant="outline" onClick={()=>setConfirmingClear(false)} className="select-none">Cancel</Button></div>:
-          <Button variant="destructive" onClick={()=>setConfirmingClear(true)} className="select-none">Delete All Workouts</Button>}
+        <Button variant="destructive" onClick={e=>setConfirmingClear(e.currentTarget)} disabled={logs.length===0} className="select-none">Delete All Workouts</Button>
+        {confirmingClear&&<DeleteAllDialog count={logs.length} origin={confirmingClear} onDelete={()=>{clearAll();setConfirmingClear(null);}} onClose={()=>setConfirmingClear(null)}/>}
       </div>
 
       </div>

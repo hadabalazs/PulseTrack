@@ -3,11 +3,13 @@ import { startOfWeek, format } from "date-fns";
 import { logDate } from "@/lib/dates";
 import { recordStreaks } from "@/lib/recordStreaks";
 import { averageSessionsPerWeek } from "@/lib/excludedWeeks";
-import { Trophy, Flame, TrendingUp, Calendar } from "lucide-react";
+import { bestSession, formatMetric, metricFor } from "@/lib/trackingMetrics";
+import { Trophy, Flame, TrendingUp, Calendar, Medal } from "lucide-react";
 
 const NO_WEEKS = new Set();
 
-export default function StatsCards({ logs, excludedWeeks = NO_WEEKS }) {
+/** With a sport selected (`sport`), the top-exercise card becomes that sport's best session. */
+export default function StatsCards({ logs, excludedWeeks = NO_WEEKS, sport = null, tracking = null }) {
   const totalWorkouts = logs.length;
   const streaks = recordStreaks(logs);
 
@@ -28,12 +30,15 @@ export default function StatsCards({ logs, excludedWeeks = NO_WEEKS }) {
 
     return { totalWeeks: tw, avgPerWeek: avg, topExercise: top };
   }, [logs, excludedWeeks]);
+  const best = useMemo(() => (sport ? bestSession(logs, metricFor(tracking, sport)) : null), [logs, sport, tracking]);
 
   const cards = [
     { label: "Total Workouts", value: totalWorkouts, icon: Trophy, color: "text-primary bg-primary/10" },
     { label: "Active Weeks", value: totalWeeks, icon: Calendar, color: "text-accent bg-accent/10" },
     { label: "Avg / Week", value: avgPerWeek, icon: TrendingUp, color: "text-purple-500 bg-purple-50" },
-    { label: "Top Exercise", value: topExercise?.[0] || "—", icon: Flame, color: "text-chart-5 bg-red-50" },
+    sport
+      ? { label: best?.metric === "reps" ? "Best Session" : "Longest Session", value: best ? formatMetric(best.metric, best.value) : "—", icon: Medal, color: "text-amber-500 bg-amber-500/10" }
+      : { label: "Top Exercise", value: topExercise?.[0] || "—", icon: Flame, color: "text-chart-5 bg-red-50" },
     { label: "Record Daily Streak", value: `${streaks.daily} ${streaks.daily === 1 ? "day" : "days"}`, icon: Flame, color: "text-orange-500 bg-orange-500/10" },
     { label: "Record Weekly Streak", value: `${streaks.weekly} ${streaks.weekly === 1 ? "week" : "weeks"}`, icon: Calendar, color: "text-blue-500 bg-blue-500/10" },
   ];

@@ -21,6 +21,7 @@ import { useMedals } from '@/lib/useMedals';
 import MedalCollection from '@/components/medals/MedalCollection';
 import MedalFlow from '@/components/medals/MedalFlow';
 import { excludedWeekSet } from '@/lib/excludedWeeks';
+import { tracksDistance } from "@/lib/trackingMetrics";
 import { ownValue } from "@/lib/objects";
 
 const chartTypes = [
@@ -38,6 +39,7 @@ export default function Stats() {
   const filterRef = useRef(null);
   const medals = useMedals(rawLogs);
   const { appSettings, updateSetting, setWeeklyGoal } = useAppSettings();
+  const showDistance = tracksDistance(appSettings);
   const { settings: costSettings } = useCostTracker();
 
   const logs = useMemo(() => enrichLogs(rawLogs), [rawLogs]);
@@ -81,7 +83,7 @@ export default function Stats() {
       </p>
       </div>
 
-      <StatsCards logs={filteredLogs} excludedWeeks={excludedWeeks} />
+      <StatsCards logs={filteredLogs} excludedWeeks={excludedWeeks} sport={isFiltered ? selectedSport : null} tracking={appSettings} />
       <MedalCollection awards={medals} scope={isFiltered ? scopeForSport(selectedSport) : 'all'} onOpen={setMedalTarget} />
       {medalTarget && <MedalFlow target={medalTarget} awards={medals} onClose={() => setMedalTarget(null)} />}
 
@@ -110,7 +112,7 @@ export default function Stats() {
         )}
       </div>
 
-      {appSettings.trackDistance && (
+      {showDistance && (
         <WeeklyGoalCard
           logs={filteredLogs}
           sportKey={selectedSport}
@@ -127,11 +129,11 @@ export default function Stats() {
         </div>
       )}
 
-      {appSettings.trackDistance && (
+      {showDistance && (
         <DistanceStats logs={filteredLogs} excludedWeeks={excludedWeeks} weeklyRange={appSettings.distanceChartRange} onWeeklyRangeChange={(v) => updateSetting("distanceChartRange", v)} />
       )}
 
-      {appSettings.trackDistance && (
+      {showDistance && (
         <>
           <RecordHistory logs={filteredLogs} />
           <RecordHistory logs={filteredLogs} weekly />

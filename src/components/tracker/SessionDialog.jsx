@@ -4,6 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import Modal from '@/components/ui/dialog';
 import { weekKey } from '@/lib/excludedWeeks';
 import { sessionsForDay } from '@/lib/sessionInteractions';
+import { METRICS, formatMetric, metricFor, parseMetricInput } from '@/lib/trackingMetrics';
 
 function Option({ checked, onChange, title, children }) {
   return (
@@ -21,19 +22,20 @@ function SessionOptions({ log, updateLog }) {
   </>;
 }
 
-function DistanceField({ log, updateLog }) {
+function MetricField({ log, metric, updateLog }) {
+  const { field, label, long, unit } = METRICS[metric];
   return (
     <label className="flex items-center justify-between gap-3 p-4 text-sm font-medium">
-      Distance (metres)
-      <input type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder="m"
-        value={log.distance != null ? String(log.distance) : ''}
-        onChange={e => { const cleaned = e.target.value.replace(/[^\d]/g, ''); updateLog(log.id, { distance: cleaned === '' ? null : Number(cleaned) }); }}
+      {field === 'reps' ? label : `${label} (${long})`}
+      <input type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder={unit}
+        value={log[field] != null ? String(log[field]) : ''}
+        onChange={e => updateLog(log.id, { [field]: parseMetricInput(e.target.value) })}
         className="w-28 px-3 py-2 text-right rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary tabular-nums" />
     </label>
   );
 }
 
-export default function SessionDialog({ target, logs, onClose, onOptions, updateLog, removeLog, addLog, trackDistance, excludedWeeks, onToggleExcludedWeek }) {
+export default function SessionDialog({ target, logs, onClose, onOptions, updateLog, removeLog, addLog, tracking, excludedWeeks, onToggleExcludedWeek }) {
   const cancelRef = useRef(null);
   const log = logs.find(entry => entry.id === target?.id);
   const confirming = target?.mode === 'confirm';
@@ -47,8 +49,11 @@ export default function SessionDialog({ target, logs, onClose, onOptions, update
   const week = weekKey(day);
   const monday = parseISO(week);
   const weekLabel = `${format(monday, 'MMM d')} – ${format(addDays(monday, 6), 'MMM d')}`;
-  const totalDistance = sessions.reduce((sum, s) => sum + (s.distance || 0), 0);
-  const description = `${log.exercise} · ${format(day, 'EEEE, MMMM d, yyyy')}${multiple ? ` · ${sessions.length} sessions` : ''}${multiple ? (totalDistance ? ` · ${totalDistance.toLocaleString()} m` : '') : (log.distance != null ? ` · ${log.distance.toLocaleString()} m` : '')}`;
+  const metric = metricFor(tracking, log.exercise);
+  const field = METRICS[metric].field;
+  const total = field ? sessions.reduce((sum, s) => sum + (s[field] || 0), 0) : 0;
+  const shown = multiple ? (total || null) : (field ? log[field] : null);
+  const description = `${log.exercise} · ${format(day, 'EEEE, MMMM d, yyyy')}${multiple ? ` · ${sessions.length} sessions` : ''}${shown != null ? ` · ${formatMetric(metric, shown)}` : ''}`;
 
   // Keep the dialog open on a remaining session after removing one.
   const removeSession = (id) => {
@@ -59,7 +64,7 @@ export default function SessionDialog({ target, logs, onClose, onOptions, update
 
   return <Modal open onClose={onClose} title={confirming ? 'Do you want to uncheck the session?' : 'Session options'} description={description} returnFocus={target.origin} initialFocus={confirming ? cancelRef : undefined}>
     {confirming ? <>
-      <p className="text-sm text-muted-foreground mb-5">Unchecking removes this session and its distance.</p>
+      <p className="text-sm text-muted-foreground mb-5">Unchecking removes this session and the distance, time or reps logged for it.</p>
       <div className="grid grid-cols-3 gap-2">
         <button type="button" className="rounded-xl px-3 py-3 bg-destructive text-destructive-foreground font-medium" onClick={() => { removeLog(log.id); onClose(); }}>Yes</button>
         <button type="button" ref={cancelRef} className="rounded-xl border px-3 py-3 font-medium hover:bg-muted" onClick={onClose}>Cancel</button>
@@ -78,7 +83,7 @@ export default function SessionDialog({ target, logs, onClose, onOptions, update
                 </button>
               </div>
               <div className="divide-y">
-                {trackDistance && <DistanceField log={session} updateLog={updateLog} />}
+                {field && <MetricField log={session} metric={metric} updateLog={updateLog} />}
                 <SessionOptions log={session} updateLog={updateLog} />
               </div>
             </section>

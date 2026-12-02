@@ -15,6 +15,7 @@ import { sessionTapIntent, sessionsForDay } from '@/lib/sessionInteractions';
 import WeeklyMedalStrip from '@/components/medals/WeeklyMedalStrip';
 import { useToday } from '@/hooks/useToday';
 import { weekKey } from '@/lib/excludedWeeks';
+import { METRICS, parseMetricInput } from '@/lib/trackingMetrics';
 
 const CENTRE = -100 / 3;
 const EASE = "cubic-bezier(0.22, 0.61, 0.36, 1)";
@@ -61,8 +62,9 @@ function SportSelector({ sport, id, onSportChange, isMobile, drawerOpen, setDraw
   );
 }
 
-/** @typedef {{ days: any[], interactive: boolean, trackDistance: boolean, onToggle: Function, onOptions: Function, onDistanceChange: Function, showSessionHighlights: boolean, sessionHighlightColor: string }} DayGridProps */
-const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days, interactive, trackDistance, onToggle, onOptions, onDistanceChange, showSessionHighlights, sessionHighlightColor }) {
+/** @typedef {{ days: any[], interactive: boolean, metric: string, onToggle: Function, onOptions: Function, onValueChange: Function, showSessionHighlights: boolean, sessionHighlightColor: string }} DayGridProps */
+const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days, interactive, metric, onToggle, onOptions, onValueChange, showSessionHighlights, sessionHighlightColor }) {
+  const info = METRICS[metric] || METRICS.none;
   return (
     <div
       className={cn("grid grid-cols-7 gap-1.5 shrink-0", !interactive && "pointer-events-none")}
@@ -99,7 +101,7 @@ const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days,
 
           {interactive && day.isCompleted && <button type="button" className="sr-only focus:not-sr-only focus:rounded-lg focus:p-1 focus:text-xs" onClick={e => onOptions(day.date, e.currentTarget)} aria-label={`Session options for ${day.date}`}>Options</button>}
 
-          {trackDistance && day.sessions.map((session, index) => (
+          {info.field && day.sessions.map((session, index) => (
             <input
               key={session.id}
               type="text"
@@ -107,10 +109,10 @@ const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days,
               pattern="[0-9]*"
               enterKeyHint="done"
               autoComplete="off"
-              placeholder="m"
-              aria-label={`Distance in metres for ${day.date}${day.count > 1 ? `, session ${index + 1}` : ""}`}
-              value={session.distance != null ? String(session.distance) : ""}
-              onChange={(e) => onDistanceChange(session.id, e.target.value)}
+              placeholder={info.unit}
+              aria-label={`${info.phrase[0].toUpperCase()}${info.phrase.slice(1)} for ${day.date}${day.count > 1 ? `, session ${index + 1}` : ""}`}
+              value={session[info.field] != null ? String(session[info.field]) : ""}
+              onChange={(e) => onValueChange(session.id, info.field, e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
               // The input is scaled down visually; pull stacked inputs up so they sit close together.
               className={cn("w-full text-center leading-none rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary distance-input", index > 0 && "-mt-3")}
@@ -124,7 +126,7 @@ const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days,
 
 export default function SportTrackerRow({
   trackerSport, logs, addLog, removeLog, updateLog, currentWeekStart,
-  onSportChange, onRemove, canRemove, isPrimary, trackDistance,
+  onSportChange, onRemove, canRemove, isPrimary, metric = "none",
   showSessionHighlights, sessionHighlightColor, onSessionIntent, medals, onOpenMedals,
   excludedWeeks, dragX = 0, phase = "idle",
 }) {
@@ -135,7 +137,8 @@ export default function SportTrackerRow({
 
   const exerciseLogs = useMemo(() => logs.filter(l => l.exercise === sport), [logs, sport]);
 
-  const recordIds = useMemo(() => new Set(distanceRecords(exerciseLogs).map(log => log.id)), [exerciseLogs]);
+  // Gold distance records only mean something while this sport logs distance.
+  const recordIds = useMemo(() => new Set(metric === "distance" ? distanceRecords(exerciseLogs).map(log => log.id) : []), [exerciseLogs, metric]);
 
   // Several sessions of one sport can share a day; keep them oldest first.
   const sessionsByDate = useMemo(() => {
@@ -157,7 +160,7 @@ export default function SportTrackerRow({
       dayNumber: format(date, "d"),
       isCompleted: sessions.length > 0,
       count: sessions.length,
-      sessions: sessions.map(l => ({ id: l.id, distance: l.distance ?? null })),
+      sessions: sessions.map(l => ({ id: l.id, distance: l.distance ?? null, minutes: l.minutes ?? null, reps: l.reps ?? null })),
       logId: log?.id,
       isHighlighted: sessions.some(l => l.highlighted),
       isRecord: sessions.some(l => recordIds.has(l.id)),
@@ -202,10 +205,8 @@ export default function SportTrackerRow({
     if (existing) onSessionIntent({ id: existing.id, mode: 'options', origin });
   }, [sessionsByDate, onSessionIntent]);
   // Persist by exact session ID immediately: no delayed save can cross sports or survive removal.
-  const handleDistanceChange = useCallback((id, raw) => {
-    const cleaned = raw.replace(/[^\d]/g, "");
-    const value = cleaned === '' ? null : Number(cleaned);
-    if (value === null || Number.isFinite(value)) updateLog(id, { distance: value });
+  const handleValueChange = useCallback((id, field, raw) => {
+    updateLog(id, { [field]: parseMetricInput(raw) });
   }, [updateLog]);
 
   let trackTransform;
@@ -250,12 +251,12 @@ export default function SportTrackerRow({
                 key={format(w, "yyyy-MM-dd")}
                 days={weekDays[i]}
                 interactive={isCurrent && phase === "idle"}
-                trackDistance={trackDistance}
+                metric={metric}
                 showSessionHighlights={showSessionHighlights}
                 sessionHighlightColor={sessionHighlightColor}
                 onToggle={handleToggle}
                 onOptions={handleOptions}
-                onDistanceChange={handleDistanceChange}
+                onValueChange={handleValueChange}
               />
             );
           })}
@@ -268,9 +269,9 @@ export default function SportTrackerRow({
         <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><CalendarOff className="w-3 h-3" aria-hidden="true" />This week is excluded from all-time averages.</p>
       )}
 
-      {trackDistance && currentDays.some(d => d.isCompleted) && (
+      {METRICS[metric]?.field && currentDays.some(d => d.isCompleted) && (
         <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-          <Ruler className="w-3 h-3" /><span>Enter distance in metres below each session</span>
+          <Ruler className="w-3 h-3" /><span>Enter {METRICS[metric].phrase} below each session</span>
         </div>
       )}
 
