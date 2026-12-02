@@ -35,6 +35,11 @@ test('distance stats show when any sport logs distance', () => {
   assert.equal(tracksDistance({ trackingMetric: 'distance', sportMetrics: {} }), true);
   assert.equal(tracksDistance({ trackingMetric: 'time', sportMetrics: { Running: 'distance' } }), true);
   assert.equal(tracksDistance({ trackingMetric: 'time', sportMetrics: { Yoga: 'reps' } }), false);
+  // Filtered to one sport: only that sport's metric counts.
+  const mixed = { trackingMetric: 'distance', sportMetrics: { Yoga: 'time' } };
+  assert.equal(tracksDistance(mixed, 'Running'), true);
+  assert.equal(tracksDistance(mixed, 'Yoga'), false);
+  assert.equal(tracksDistance({ trackingMetric: 'none', sportMetrics: { Running: 'distance' } }, 'Running'), true);
 });
 
 test('typed values become whole numbers or null', () => {

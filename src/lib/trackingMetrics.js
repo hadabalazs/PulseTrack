@@ -13,7 +13,7 @@ export const METRICS = Object.freeze({
 export const METRIC_KEYS = Object.freeze(Object.keys(METRICS));
 export const METRIC_FIELDS = Object.freeze(METRIC_KEYS.map(key => METRICS[key].field).filter(Boolean));
 
-const isMetric = value => typeof value === "string" && Object.hasOwn(METRICS, value);
+const isMetric = value => typeof value === "string" && Object.prototype.hasOwnProperty.call(METRICS, value);
 
 /**
  * Cleans the tracking settings. Older settings only had `trackDistance` (true / false):
@@ -45,8 +45,12 @@ export function withSportMetric(sportMetrics, sport, metric) {
   return next;
 }
 
-/** True when any sport (by default or its own setting) logs distance, so distance stats are useful. */
-export function tracksDistance(settings) {
+/**
+ * Whether distance stats are worth showing: for one sport, when that sport logs distance;
+ * for all sports, when any sport does (by default or its own setting).
+ */
+export function tracksDistance(settings, sport = null) {
+  if (sport != null) return metricFor(settings, sport) === "distance";
   return settings?.trackingMetric === "distance" || Object.values(settings?.sportMetrics || {}).includes("distance");
 }
 

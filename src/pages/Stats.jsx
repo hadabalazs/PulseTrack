@@ -39,7 +39,6 @@ export default function Stats() {
   const filterRef = useRef(null);
   const medals = useMedals(rawLogs);
   const { appSettings, updateSetting, setWeeklyGoal } = useAppSettings();
-  const showDistance = tracksDistance(appSettings);
   const { settings: costSettings } = useCostTracker();
 
   const logs = useMemo(() => enrichLogs(rawLogs), [rawLogs]);
@@ -59,6 +58,7 @@ export default function Stats() {
   );
 
   const isFiltered = selectedSport !== "all";
+  const showDistance = tracksDistance(appSettings, isFiltered ? selectedSport : null);
   const goalHistory = ownValue(appSettings.weeklyDistanceGoals, selectedSport) || [];
 
   return (
