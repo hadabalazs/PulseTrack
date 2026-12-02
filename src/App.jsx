@@ -1,8 +1,8 @@
 import { useEffect, lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
-import PageNotFound from "./lib/PageNotFound";
-import ScrollToTop from "./components/ScrollToTop";
+import PageNotFound from "@/pages/PageNotFound";
+import ScrollToTop from "@/components/ScrollToTop";
 import AppLayout from "@/components/layout/AppLayout";
 import AppErrorBoundary from "@/components/AppErrorBoundary";
 import WeeklyTracker from "@/pages/WeeklyTracker";

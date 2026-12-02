@@ -2,6 +2,8 @@ import { useMemo, useSyncExternalStore } from "react";
 import { addSportName, DEFAULT_SPORTS, normalizeCustomSports } from "./sports";
 import { STORAGE_KEYS } from "./storageKeys.js";
 
+// Exception to "always use readJSON / writeJSON": useSyncExternalStore needs the raw
+// string as a stable snapshot, and a failed save is reported inline in the add-sport form.
 const KEY = STORAGE_KEYS.customSports;
 const CHANGE_EVENT = "pulsetrack:sports-changed";
 

@@ -15,7 +15,7 @@ PulseTrack is a responsive React app that keeps your workout history in your bro
 - **Session options** — hold a checked day (or right-click / Shift+F10) to highlight the session, exclude its payment, add another session of the same sport that day, or exclude the whole week from averages. Tapping a session with an entered distance asks for confirmation before removing it; distance edits save immediately.
 - **Several sessions per day** — log the same sport more than once on a day (for example two swims). The day keeps its usual size and shows `2×` in place of the checkmark, with one distance field per session underneath. Tapping the day opens the options, where each session has its own highlight, payment setting and remove button.
 - **Exclude a week from averages** — leave an unusual week (illness, travel) out of all-time averages such as average sessions per week and average distance per session or week. The week still appears in totals, bests, charts, records, streaks and medals. Excluded weeks are listed in Settings, where you can include them again.
-- **Earned medals** — sport-specific weekly miniature strips, a continuous scrolling interactive collection, a rotating full-size inspector, and a Stats collection with dated repeat counts. Daily, weekly, and monthly streak medals plus weekly, monthly, yearly, lifetime, and special awards are calculated from saved workouts. Yoga Day is not included.
+- **Medals** — Bronze to Diamond medals for active days, streaks, distance, sports tried and special days, earned automatically from your history. Browse them in 3D, or see every medal you can unlock on the all-medals page. See [Medals](#medals).
 - **Custom sports** — add sports in Settings to use them in the tracker and subscription selectors.
 - **Optional distance tracking** — record metres per session and explore totals, rolling averages and record history. Each sport shows its latest five distance records; "See all" opens the full list.
 - **Weekly distance goals** — set goals per sport, with goal history used for past weeks.
@@ -47,7 +47,6 @@ Open the local URL printed by Vite, usually `http://localhost:5173`.
 | `npm test` | Run the unit tests in `tests/` |
 | `npm run lint` | Lint everything in `src/` except the generated `src/components/ui` primitives |
 | `npm run lint:fix` | Apply automatic ESLint fixes |
-| `npm run typecheck` | Run the existing JavaScript type checks; see development notes below |
 
 ## Project structure
 
@@ -64,16 +63,19 @@ PulseTrack/
 │   ├── icons/              # App icon
 │   ├── medals/             # Pre-rendered medal images
 │   ├── manifest.json       # PWA name, appearance, and launch settings
+│   ├── _redirects          # SPA fallback for Netlify (also for manual uploads)
 │   └── sw.js               # Service worker and offline cache
 ├── src/
 │   ├── components/
 │   │   ├── layout/         # Shared navigation and app shell
-│   │   ├── stats/          # Charts, goals, calendar, and exports
+│   │   ├── medals/         # Medal collection, posters and the lazy-loaded 3D viewer
+│   │   ├── settings/       # Settings widgets: custom sports, excluded weeks, Excel export
+│   │   ├── stats/          # Charts, goals, calendar and records
 │   │   ├── tracker/        # Weekly logging and subscription tracking
 │   │   └── ui/             # Reusable interface primitives
 │   ├── hooks/              # Shared React hooks
-│   ├── lib/                # Local storage, dates, and app state
-│   ├── pages/              # Weekly tracker, statistics, and settings
+│   ├── lib/                # Calculations, storage, validation and medal rules
+│   ├── pages/              # Tracker, stats, settings, all-medals and not-found pages
 │   ├── App.jsx             # Routes, system theme handling and the root error screen
 │   ├── main.jsx            # App entry point and service worker registration
 │   └── index.css           # Theme and global styles
@@ -86,8 +88,8 @@ PulseTrack/
 ├── tailwind.config.js      # Design tokens and Tailwind configuration
 ├── postcss.config.js       # CSS processing
 ├── eslint.config.js        # Lint rules
-├── jsconfig.json           # JavaScript type checking and editor aliases
-└── netlify.toml            # Build settings and SPA redirects
+├── jsconfig.json           # Editor support for the @/ import alias
+└── netlify.toml            # Netlify build settings
 ```
 
 ## Data and backups
@@ -106,11 +108,13 @@ Data is stored in your browser's `localStorage`, separately for each site origin
 
 In Settings, **Replace** restores the backup's workouts and settings. **Merge** keeps what is on the device, adds backup workouts whose IDs aren't already there, and combines custom sports and excluded weeks; other settings stay as they are. Older logs-only backups (a plain list of workouts) still restore; with those, your current settings are kept. Entries with a missing ID, sport or valid `YYYY-MM-DD` date are ignored on restore and on load, so a damaged backup cannot stop the app from opening.
 
-The Excel export (`.xls`: sport, date, day and distance) is for viewing in a spreadsheet only; it can't be restored. **Clear All Data** currently clears workout logs only.
+The Excel export (`.xls`: sport, date, day and distance) is for viewing in a spreadsheet only; it can't be restored. **Delete All Workouts** (in Settings) removes workout logs only; settings, sports and subscriptions stay.
 
 Clearing browser site data removes the stored data. Moving to another domain or browser does not transfer it. Keep backups of workout logs you want to retain.
 
 Workout data stays in the browser. The app loads its fonts from Google Fonts, so it makes external font requests when online.
+
+## Medals
 
 Medals come in five metals, from easiest to rarest: Bronze, Silver, Gold, Platinum and Diamond.
 
@@ -135,9 +139,16 @@ Single medals: Mix It Up (3 sports in a week, Silver), Explore More (4 sports in
 
 **See all medals you can unlock**, at the bottom of the medal collection, opens a page (`/medals`) listing every medal with what it takes and whether you have it. In a browser it opens in a new tab; in the installed app it opens inside the app, because an installed app's data isn't shared with the browser on every platform.
 
-Weekly and monthly streaks require at least one workout in each period. They are evaluated for each sport and across all sports; each threshold is awarded once per uninterrupted run and can repeat after a gap. Existing history is included. The Stats collection previews the four most recent unlocked medals and counts without explanatory copy. It follows the Stats sport filter and otherwise shows aggregate all-sport awards only. Opening the collection preserves that scope and displays the full continuous list; its sport filter can reveal other collections.
+How medals are awarded:
 
-Medal eligibility is derived from workout history rather than stored as a separate ledger, so log backups also restore eligible medals. Counts represent distinct qualifying periods, with separate medals for each sport and threshold. Editing or removing the supporting workouts recalculates awards. Highlighting and excluding a payment do not affect qualification. Existing history is credited quietly, without a queue of old award popups. Opening a medal shows all of its levels (for example every lifetime-days or streak tier, or a sport's distance tiers), what each one takes, and which you have earned.
+- Medals are worked out from your workout history every time, never stored, so restoring a backup restores them, and editing or removing workouts updates them. Old history counts, without a flood of pop-ups.
+- Most medals are awarded for each sport separately and for all sports together. Counts are distinct qualifying periods (weeks, months, years, runs).
+- Streaks need at least one workout in each day, week or month; each length is awarded once per unbroken run and can be earned again after a gap.
+- Highlighting a session or excluding its payment doesn't affect medals; excluded weeks still count.
+
+Where to find them: each sport's row on the tracker shows that week's medals; Stats shows your four latest, following the sport filter; **Browse collection** opens every earned medal in 3D (drag to rotate), and opening one shows all its levels and when you earned it.
+
+Year of Legends (300 active days in a year) has its own design. Medal images are bundled with the app; the 3D viewer (three.js) is downloaded only when you open it, works offline once visited, and falls back to the images if WebGL is unavailable.
 
 ## Install and use offline
 
@@ -153,8 +164,6 @@ npm run preview
 If the app ever hits an unexpected error it shows a recovery screen with **Download my data**, which saves everything PulseTrack has stored as a backup you can restore from Settings. Backups made by a newer version of the app are refused until the app is updated.
 
 Service workers can retain earlier files during development. If an old version appears, unregister the service worker in browser developer tools and reload. Avoid clearing local storage unless you intend to remove your workout data.
-
-Medal thumbnails are bundled locally. Bronze, silver, gold, platinum and diamond finishes follow challenge difficulty; distance tiers follow each sport’s own ladder, with Diamond at double the Platinum distance. Year of Legends (300 active days in a year) has its own design: a double sunburst set with a ring of stones. Three.js is a separate lazy-loaded chunk fetched only when opening an interactive view. Once visited online, that view can work offline. An uncached renderer or unavailable WebGL falls back to medal images, names, counts, and rules. No API key, paid service, or external 3D app is required.
 
 ## Deployment
 
@@ -174,11 +183,11 @@ Publish `dist/` over HTTPS and configure a fallback to `index.html` for routes s
 
 ## Built with
 
-React 18 · Vite 6 · Tailwind CSS 3 · React Router · Recharts · date-fns · Radix UI · Vaul · Lucide
+React 18 · Vite 6 · Tailwind CSS 3 · React Router · Recharts · three.js · date-fns · Radix UI · Vaul · Lucide
 
 ## Development notes
 
-The app uses JavaScript and JSX. The existing `typecheck` command is a work in progress, with limited coverage and outstanding typing errors; it is not a passing release gate. Production builds use Vite. GitHub Actions runs lint, the unit tests and the build on pushes to `main` and on pull requests.
+The app uses JavaScript and JSX (no TypeScript). GitHub Actions runs lint, the unit tests and the build on pushes to `main` and on pull requests.
 
 To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md), keep changes focused, run the tests, lint and build, and describe how you verified changes to workout logging or stored data. Report bugs and suggest improvements through [GitHub Issues](https://github.com/hadabalazs/PulseTrack/issues).
 
