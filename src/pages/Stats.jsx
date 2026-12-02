@@ -83,7 +83,7 @@ export default function Stats() {
       </p>
       </div>
 
-      <StatsCards logs={filteredLogs} excludedWeeks={excludedWeeks} />
+      <StatsCards logs={filteredLogs} excludedWeeks={excludedWeeks} sport={isFiltered ? selectedSport : null} tracking={appSettings} />
       <MedalCollection awards={medals} scope={isFiltered ? scopeForSport(selectedSport) : 'all'} onOpen={setMedalTarget} />
       {medalTarget && <MedalFlow target={medalTarget} awards={medals} onClose={() => setMedalTarget(null)} />}
 

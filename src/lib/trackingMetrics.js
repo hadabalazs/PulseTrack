@@ -68,3 +68,22 @@ export function formatMetric(metric, value) {
   const info = METRICS[metric];
   return info?.field && value != null ? `${value.toLocaleString()} ${info.unit}` : "";
 }
+
+/**
+ * A sport's best session in the metric it logs: the highest distance, time or reps.
+ * A sport set to "none" falls back to the first metric that has values logged.
+ * Returns { metric, value, log } or null when nothing has been logged.
+ */
+export function bestSession(logs, metric) {
+  const order = METRICS[metric]?.field ? [metric] : METRIC_KEYS.filter(key => METRICS[key].field);
+  for (const key of order) {
+    const field = METRICS[key].field;
+    let best = null;
+    for (const log of logs) {
+      const value = log?.[field];
+      if (typeof value === "number" && Number.isFinite(value) && value > 0 && (!best || value > best.value)) best = { metric: key, value, log };
+    }
+    if (best) return best;
+  }
+  return null;
+}

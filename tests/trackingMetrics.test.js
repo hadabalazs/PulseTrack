@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanTracking, formatMetric, hasMetricValue, metricFor, parseMetricInput, tracksDistance, withSportMetric } from '../src/lib/trackingMetrics.js';
+import { bestSession, cleanTracking, formatMetric, hasMetricValue, metricFor, parseMetricInput, tracksDistance, withSportMetric } from '../src/lib/trackingMetrics.js';
 import { sanitizeLog } from '../src/lib/logValidation.js';
 import { sessionTapIntent } from '../src/lib/sessionInteractions.js';
 
@@ -62,4 +62,14 @@ test('unchecking a session with time or reps asks first', () => {
   assert.equal(sessionTapIntent({ distance: null, minutes: 30 }), 'confirm');
   assert.equal(sessionTapIntent({ distance: null, reps: 12 }), 'confirm');
   assert.equal(sessionTapIntent({ distance: null, minutes: null }), 'remove');
+});
+
+test('best session uses the sport\'s metric, or any logged metric when it logs none', () => {
+  const logs = [{ id: 'a', distance: 5000, minutes: 30 }, { id: 'b', distance: 8000, minutes: 25 }, { id: 'c', distance: null, minutes: 50 }];
+  assert.deepEqual(bestSession(logs, 'distance'), { metric: 'distance', value: 8000, log: logs[1] });
+  assert.equal(bestSession(logs, 'time').value, 50);
+  assert.equal(bestSession(logs, 'reps'), null);
+  assert.equal(bestSession(logs, 'none').metric, 'distance');
+  assert.deepEqual(bestSession([{ id: 'r', reps: 12 }], 'none'), { metric: 'reps', value: 12, log: { id: 'r', reps: 12 } });
+  assert.equal(bestSession([], 'distance'), null);
 });

@@ -18,6 +18,7 @@ PulseTrack is a responsive React app that keeps your workout history in your bro
 - **Medals** — Bronze to Diamond medals for active days, streaks, distance, sports tried and special days, earned automatically from your history. Browse them in 3D, or see every medal you can unlock on the all-medals page. See [Medals](#medals).
 - **Custom sports** — add sports in Settings to use them in the tracker and subscription selectors.
 - **Choose what to log** — in Settings, pick None, Distance (metres), Time (minutes) or Reps as the default for all sports, then set any sport differently (for example Reps for Weight Training). Switching keeps values you already logged.
+- **Best session per sport** — filter Stats to one sport and the Top Exercise card becomes that sport's longest session (or most reps) in the metric it logs.
 - **Distance stats** — when any sport logs distance, record metres per session and explore totals, rolling averages and record history. Each sport shows its latest five distance records; "See all" opens the full list.
 - **Weekly distance goals** — set goals per sport, with goal history used for past weeks.
 - **Subscription cost tracker** — compare cost per session, follow break-even progress, and archive subscription periods while keeping lifetime statistics.
