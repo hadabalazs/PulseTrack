@@ -1,9 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { format, addWeeks, subWeeks, endOfWeek, isSameWeek, startOfWeek } from "date-fns";
+import { format, addWeeks, subWeeks, endOfWeek, isSameWeek, parseISO, startOfWeek } from "date-fns";
+import { useToday } from "@/hooks/useToday";
 
 export default function WeekNavigator({ currentWeekStart, onWeekChange }) {
-  const isCurrentWeek = isSameWeek(currentWeekStart, new Date(), { weekStartsOn: 1 });
+  const today = parseISO(useToday());
+  const isCurrentWeek = isSameWeek(currentWeekStart, today, { weekStartsOn: 1 });
   const weekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 });
 
   return (
@@ -24,7 +26,7 @@ export default function WeekNavigator({ currentWeekStart, onWeekChange }) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => onWeekChange(startOfWeek(new Date(), { weekStartsOn: 1 }))}
+            onClick={() => onWeekChange(startOfWeek(today, { weekStartsOn: 1 }))}
             className="rounded-xl text-xs"
           >
             Today

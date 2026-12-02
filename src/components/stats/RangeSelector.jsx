@@ -1,7 +1,7 @@
-import { subWeeks, startOfWeek } from "date-fns";
+import { parseISO, subWeeks, startOfWeek } from "date-fns";
 import { cn } from "@/lib/utils";
 
-export const RANGES = [
+const RANGES = [
   { key: "4w",  label: "4W",  weeks: 4 },
   { key: "12w", label: "12W", weeks: 12 },
   { key: "6m",  label: "6M",  weeks: 26 },
@@ -9,10 +9,11 @@ export const RANGES = [
   { key: "all", label: "All", weeks: null },
 ];
 
-export function rangeCutoff(key) {
+/** First day (a Monday) of the range `key` ending in the week of `today` (yyyy-MM-dd); null for all time. */
+export function rangeCutoff(key, today) {
   const r = RANGES.find(x => x.key === key);
   if (!r || r.weeks == null) return null;
-  return startOfWeek(subWeeks(new Date(), r.weeks - 1), { weekStartsOn: 1 });
+  return startOfWeek(subWeeks(parseISO(today), r.weeks - 1), { weekStartsOn: 1 });
 }
 
 export default function RangeSelector({ value, onChange }) {

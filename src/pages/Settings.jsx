@@ -200,10 +200,10 @@ export default function Settings() {
       <div className="rounded-2xl bg-card border border-destructive/20 p-6 space-y-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center shrink-0"><Trash2 className="w-5 h-5 text-destructive"/></div>
-          <div className="flex-1"><h3 className="font-display font-semibold text-destructive">Clear All Data</h3><p className="text-sm text-muted-foreground mt-1">Permanently delete all {logs.length} workout log{logs.length!==1?"s":""} from this device.</p></div>
+          <div className="flex-1"><h3 className="font-display font-semibold text-destructive">Delete All Workouts</h3><p className="text-sm text-muted-foreground mt-1">Permanently delete all {logs.length} workout log{logs.length!==1?"s":""} from this device. Settings, sports and subscriptions are kept.</p></div>
         </div>
-        {confirmingClear?<div className="flex gap-2"><Button variant="destructive" onClick={()=>{clearAll();setConfirmingClear(false);}} className="select-none">Yes, delete everything</Button><Button variant="outline" onClick={()=>setConfirmingClear(false)} className="select-none">Cancel</Button></div>:
-          <Button variant="destructive" onClick={()=>setConfirmingClear(true)} className="select-none">Clear All Data</Button>}
+        {confirmingClear?<div className="flex gap-2"><Button variant="destructive" onClick={()=>{clearAll();setConfirmingClear(false);}} className="select-none">Yes, delete all workouts</Button><Button variant="outline" onClick={()=>setConfirmingClear(false)} className="select-none">Cancel</Button></div>:
+          <Button variant="destructive" onClick={()=>setConfirmingClear(true)} className="select-none">Delete All Workouts</Button>}
       </div>
 
       </div>

@@ -2,9 +2,5 @@
   command = "npm run build"
   publish = "dist"
 
-# PulseTrack is a single-page app: deep links like /stats and /settings must
-# serve index.html, otherwise a refresh on those routes 404s.
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# The SPA fallback (deep links like /stats serve index.html) lives in
+# public/_redirects, so it also works when dist/ is uploaded by hand.

@@ -6,7 +6,7 @@ Guidance for AI coding agents and new contributors. Read this before changing co
 
 PulseTrack is a client-only React 18 + Vite PWA for tracking workouts. There is **no backend, no accounts, no environment variables**. All user data lives in the browser's `localStorage`, so every change to how data is read or written can lose real people's history. Treat storage code with care.
 
-Deployed as static files (Netlify; `netlify.toml` builds `npm run build` → `dist/` with an SPA fallback).
+Deployed as static files (Netlify; `netlify.toml` builds `npm run build` → `dist/`; the SPA fallback is `public/_redirects` so hand-uploaded `dist/` folders work too).
 
 ## Commands
 
@@ -15,10 +15,9 @@ Deployed as static files (Netlify; `netlify.toml` builds `npm run build` → `di
 | `npm ci` | Install exact dependencies from `package-lock.json` | First run, CI |
 | `npm run dev` | Vite dev server on http://localhost:5173 | Local work |
 | `npm test` | Node's built-in test runner over `tests/*.test.js` | Before every commit |
-| `npm run lint` | ESLint over `src/**` (except `src/components/ui`) | Before every commit |
+| `npm run lint` | ESLint over `src/**` (except `src/components/ui`); unused variables and React hook dependencies are errors | Before every commit |
 | `npm run build` | Production build into `dist/` | Before every commit |
 | `npm run preview` | Serve `dist/` locally | Checking the PWA / service worker |
-| `npm run typecheck` | `tsc` over JS via `jsconfig.json` — **known to fail**, not a gate | Optional |
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `lint`, `test`, `build` on pushes to `main` and on PRs. All of these must pass. Use **npm only** (there is no pnpm/yarn lockfile).
 
@@ -40,7 +39,7 @@ src/
     ui/                    shadcn/ui-style primitives (not linted; keep close to upstream)
   hooks/                   useToday, useLongPress, use-mobile
   lib/                     Pure logic + storage hooks (see below)
-  pages/                   WeeklyTracker, Stats, Settings, MedalGuide (/medals: every medal and its status)
+  pages/                   WeeklyTracker, Stats, Settings, MedalGuide (/medals: every medal and its status), PageNotFound
 public/
   sw.js                    Service worker (offline cache)
   manifest.json, icons/    PWA metadata; icons/icon.svg is THE app icon (header uses it too)
@@ -64,7 +63,7 @@ Key modules:
 | `lib/storageKeys.js` | `STORAGE_KEYS`: the one list of localStorage keys (hooks, backup, error screen all use it) |
 | `lib/backup.js` | Backup file format: `buildBackup`, `parseBackup` (v1 array or v2 object), `planRestore` (replace / merge), `applyWrites` (all-or-nothing restore) |
 | `lib/settingsValidation.js` | `cleanGoalHistories`, `cleanCostTracker` — settings cleaned on load and on restore |
-| `lib/storage.js` | `readJSON` / `writeJSON` — **always** use these; `writeJSON` never throws and toasts on failure |
+| `lib/storage.js` | `readJSON` / `writeJSON` — **always** use these; `writeJSON` never throws and toasts on failure. Only exception: `useSports` reads the raw string for `useSyncExternalStore` |
 | `lib/useStorageSync.js` | Reload state when another tab changes or clears storage |
 | `lib/useAppSettings.js` | Preferences, weekly goal history, `excludedWeeks` |
 | `lib/excludedWeeks.js` | Week keys and "leave this week out of averages" helpers |
@@ -73,7 +72,7 @@ Key modules:
 | `lib/medals/guide.js` | `GUIDE_SECTIONS` / `medalGuide`: how the all-medals page groups and counts medals (a test fails if a medal is missing) |
 | `lib/medals/catalog.js`, `evaluateMedals.js` | Medal definitions, award evaluation (derived from logs, never stored) and `medalLevels` (a medal's sibling tiers; add new tiered medals to `LEVEL_SERIES`) |
 | `lib/subscriptionComparison.js`, `useCostTracker.js` | Subscription cost tracking |
-| `hooks/useToday.js` | Local "today" (yyyy-MM-dd) that rolls over at midnight — use it instead of `new Date()` in render |
+| `hooks/useToday.js` | Local "today" (yyyy-MM-dd) that rolls over at midnight — use it instead of `new Date()` in render (pass it to helpers such as `rangeCutoff(key, today)`) |
 
 ## Data model (localStorage)
 
@@ -100,6 +99,7 @@ Rules:
 
 - **Dates:** store and compare local calendar days as `"yyyy-MM-dd"` strings built with `date-fns` `format`. Never use `toISOString().slice(0, 10)` for a user's date — it is UTC and is off by a day for part of every day in non-UTC timezones. Weeks run Monday–Sunday (`weekStartsOn: 1`).
 - **Writes:** go through `writeJSON` inside the state updater pattern already used by the hooks. Don't call `localStorage.setItem` directly.
+- **Today in components:** never build `new Date()` during render — it goes stale past midnight in a long-lived PWA and, as a `useMemo` dependency, recomputes on every render. Derive dates from `useToday()` (memoised `parseISO(today)` when you need a `Date`). Event handlers may use `new Date()`.
 - **Objects keyed by sport name:** sport names are user text, and names like `constructor` or `__proto__` are built into every plain object. Read with `ownValue` and write with `setOwn` (`lib/objects.js`), or use a `Map` / `Object.create(null)`.
 - **Generated HTML** (e.g. the Excel export) must pass user text through `escapeHtml`.
 - **Money inputs** go through `cleanMoney`. Currency is AED and is hard-coded.

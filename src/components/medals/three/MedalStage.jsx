@@ -9,7 +9,7 @@ export default function MedalStage({ groups, inspect = false, onInspect = null }
   const rootRef = useRef(null), canvasRef = useRef(null), rotationsRef = useRef(new Map()), drawRef = useRef(null);
   const [ready, setReady] = useState(false), [failed, setFailed] = useState(false), [retry, setRetry] = useState(0);
   useEffect(() => {
-    const root = rootRef.current, canvas = canvasRef.current;
+    const root = rootRef.current, canvas = canvasRef.current, rotations = rotationsRef.current;
     let renderer, environment, observer, views = new Map(), frame = 0;
     const removers = [];
     setReady(false);setFailed(false);
@@ -90,7 +90,7 @@ export default function MedalStage({ groups, inspect = false, onInspect = null }
     } catch { setFailed(true); }
     return () => {
       drawRef.current = null;observer?.disconnect();removers.forEach(remove => remove());cancelAnimationFrame(frame);
-      views.forEach((view, key) => { rotationsRef.current.set(key, view.model.rotation.toArray());disposeModel(view.model); });environment?.dispose();renderer?.dispose();
+      views.forEach((view, key) => { rotations.set(key, view.model.rotation.toArray());disposeModel(view.model); });environment?.dispose();renderer?.dispose();
       // React may reuse this canvas on an effect refresh or StrictMode probe.
       // Lose the context only after the actual canvas has left the document.
       queueMicrotask(() => { if (!canvas.isConnected) renderer?.forceContextLoss(); });

@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
-import { format, startOfWeek, endOfWeek, addDays, addWeeks, subWeeks, isSameDay } from "date-fns";
+import { format, startOfWeek, endOfWeek, addDays, addWeeks, subWeeks, isSameDay, parseISO } from "date-fns";
+import { useToday } from "@/hooks/useToday";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot } from "recharts";
 import { Target, ChevronLeft, ChevronRight, Check, Pencil, Trophy, History } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -101,11 +102,11 @@ export default function WeeklyGoalCard({ logs, sportKey, goalHistory, onSaveGoal
   const [weekStart, setWeekStart] = useSelectedWeek();
   const [editing, setEditing] = useState(false);
 
-  const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-  const thisWeekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
-  const isCurrentWeek = isSameDay(weekStart, thisWeekStart);
+  const weekEnd = useMemo(() => endOfWeek(weekStart, { weekStartsOn: 1 }), [weekStart]);
+  const todayKey = useToday();
+  const today = useMemo(() => parseISO(todayKey), [todayKey]);
+  const isCurrentWeek = isSameDay(weekStart, startOfWeek(today, { weekStartsOn: 1 }));
   const canGoForward = !isCurrentWeek;
-  const today = new Date();
 
   const goal = goalForWeek(goalHistory, weekStart);
   const editableGoal = currentGoal(goalHistory);

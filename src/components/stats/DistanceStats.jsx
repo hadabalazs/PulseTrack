@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { addDays, endOfDay, format, isValid, startOfWeek, endOfWeek, subWeeks, isWithinInterval } from "date-fns";
+import { addDays, endOfDay, format, isValid, parseISO, startOfWeek, endOfWeek, subWeeks, isWithinInterval } from "date-fns";
 import { Ruler, TrendingUp, Trophy, Zap, CalendarDays, CalendarRange, CalendarClock } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { cn } from "@/lib/utils";
@@ -7,6 +7,7 @@ import RangeSelector, { rangeCutoff } from "@/components/stats/RangeSelector";
 import { weeklyDistances } from "@/lib/weeklyDistances";
 import { logDate } from "@/lib/dates";
 import { logsForAverages } from "@/lib/excludedWeeks";
+import { useToday } from "@/hooks/useToday";
 
 function fmt(m) {
   if (m == null || isNaN(m) || m < 0) return "—";
@@ -67,20 +68,19 @@ function WeekCompareCard({ label, sessions, totalDist, avgDist, isCurrentWeek })
 const NO_WEEKS = new Set();
 
 export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRangeChange, excludedWeeks = NO_WEEKS }) {
-  const today = format(new Date(), "yyyy-MM-dd");
+  const today = useToday();
   const logsWithDistance = useMemo(() => logs.filter((l) => {
     const date = logDate(l);
     return Number.isFinite(l.distance) && l.distance > 0 && isValid(date) && date <= endOfDay(logDate({ date: today }));
   }), [logs, today]);
 
-  const now = new Date();
-  const thisWeekStart = startOfWeek(now, { weekStartsOn: 1 });
-  const thisWeekEnd = endOfWeek(now, { weekStartsOn: 1 });
-  const lastWeekStart = startOfWeek(subWeeks(now, 1), { weekStartsOn: 1 });
-  const lastWeekEnd = endOfWeek(subWeeks(now, 1), { weekStartsOn: 1 });
-  const fourWeekStart = startOfWeek(subWeeks(now, 3), { weekStartsOn: 1 });
+  // End of today, so a session logged today counts in every "this week" figure.
+  const now = useMemo(() => endOfDay(parseISO(today)), [today]);
 
   const { thisWeek, lastWeek, fourWeek } = useMemo(() => {
+    const thisWeekStart = startOfWeek(now, { weekStartsOn: 1 }), thisWeekEnd = endOfWeek(now, { weekStartsOn: 1 });
+    const lastWeekStart = startOfWeek(subWeeks(now, 1), { weekStartsOn: 1 }), lastWeekEnd = endOfWeek(subWeeks(now, 1), { weekStartsOn: 1 });
+    const fourWeekStart = startOfWeek(subWeeks(now, 3), { weekStartsOn: 1 });
     const inRange = (l, start, end) => isWithinInterval(logDate(l), { start, end });
     const calc = (wLogs, weekCount) => {
       const sessions = wLogs.length;
@@ -92,7 +92,7 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
       lastWeek: calc(logsWithDistance.filter((l) => inRange(l, lastWeekStart, lastWeekEnd)), 1),
       fourWeek: calc(logsWithDistance.filter((l) => inRange(l, fourWeekStart, thisWeekEnd)), 4),
     };
-  }, [logsWithDistance, thisWeekStart, thisWeekEnd, lastWeekStart, lastWeekEnd, fourWeekStart]);
+  }, [logsWithDistance, now]);
 
   // Excluded weeks still count in totals and bests, but not in all-time averages.
   const averagedLogs = useMemo(() => logsForAverages(logsWithDistance, excludedWeeks), [logsWithDistance, excludedWeeks]);
@@ -115,7 +115,8 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
   }, [logsWithDistance, averagedLogs]);
 
   const weeklySummary = weeklyDistances(logsWithDistance, now, excludedWeeks);
-  const cutoff = rangeCutoff(weeklyRange);
+  const thisWeekKey = format(startOfWeek(now, { weekStartsOn: 1 }), "yyyy-MM-dd");
+  const cutoff = rangeCutoff(weeklyRange, today);
   const weeklyData = weeklySummary.weeks
     .filter(week => !cutoff || week.date >= cutoff)
     .map(week => ({ ...week, week: format(week.date, "MMM d, yyyy") }));
@@ -225,7 +226,7 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
                 <thead><tr className="text-muted-foreground"><th scope="col" className="text-left py-2">Week (Mon–Sun)</th><th scope="col" className="text-right py-2">Total distance</th></tr></thead>
                 <tbody>{[...weeklyData].reverse().map(week => (
                   <tr key={week.key} className="border-t">
-                    <td className="py-2">{format(week.date, "d MMM yyyy")} – {format(addDays(week.date, 6), "d MMM yyyy")}{week.key === format(thisWeekStart, "yyyy-MM-dd") ? " · so far" : ""}{week.excluded ? " · excluded from averages" : ""}</td>
+                    <td className="py-2">{format(week.date, "d MMM yyyy")} – {format(addDays(week.date, 6), "d MMM yyyy")}{week.key === thisWeekKey ? " · so far" : ""}{week.excluded ? " · excluded from averages" : ""}</td>
                     <td className="py-2 text-right font-semibold tabular-nums">{fmt(week.total)}</td>
                   </tr>
                 ))}</tbody>

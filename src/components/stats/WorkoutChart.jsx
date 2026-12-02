@@ -4,6 +4,7 @@ import { BarChart, Bar, LineChart, Line, AreaChart, Area, XAxis, YAxis, Cartesia
 import { SPORT_COLOURS } from "@/components/stats/SportFilter";
 import { rangeCutoff } from "@/components/stats/RangeSelector";
 import { logDate } from "@/lib/dates";
+import { useToday } from "@/hooks/useToday";
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
@@ -24,8 +25,9 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 export default function WorkoutChart({ logs, chartType, selectedSport = "all", allSports = [], range = "all" }) {
+  const today = useToday();
   const { data, sports } = useMemo(() => {
-    const cutoff = rangeCutoff(range);
+    const cutoff = rangeCutoff(range, today);
     const scoped = cutoff ? logs.filter(l => logDate(l) >= cutoff) : logs;
     const weekMap = {};
     scoped.forEach(l => {
@@ -39,7 +41,7 @@ export default function WorkoutChart({ logs, chartType, selectedSport = "all", a
       ? Array.from(new Set(scoped.map(l=>l.exercise))).sort()
       : [selectedSport];
     return { data: sortedData, sports: sportsInData };
-  }, [logs, selectedSport, range]);
+  }, [logs, selectedSport, range, today]);
 
   if (data.length === 0) {
     return (

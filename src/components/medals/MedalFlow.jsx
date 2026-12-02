@@ -39,7 +39,7 @@ export default function MedalFlow({ target, awards, onClose }) {
   }, []);
   useEffect(() => {
     // Defer until after StrictMode's probe cleanup; never leave phantom history entries.
-    let active = true;
+    let active = true;const history = historyRef.current;
     queueMicrotask(() => { if (active) { historyPush('browser');if (target.selectedKey) historyPush('inspector'); } });
     const onPop = event => {
       const state = historyRef.current;
@@ -47,7 +47,7 @@ export default function MedalFlow({ target, awards, onClose }) {
       else { state.depth = 0;closeRef.current(); }
     };
     window.addEventListener('popstate', onPop);
-    return () => { active = false;window.removeEventListener('popstate', onPop);if (window.history.state?.medalToken === historyRef.current.token && historyRef.current.depth) window.history.go(-historyRef.current.depth); };
+    return () => { active = false;window.removeEventListener('popstate', onPop);if (window.history.state?.medalToken === history.token && history.depth) window.history.go(-history.depth); };
   }, [historyPush, target.selectedKey]);
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.parentElement.scrollTop = selectedKey ? 0 : savedScroll.current;

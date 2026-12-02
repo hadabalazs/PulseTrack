@@ -37,9 +37,9 @@ function ProgressBar({ pct, broken }) {
   return <div className="w-full h-2 rounded-full bg-muted overflow-hidden"><div className={cn("h-full rounded-full transition-all duration-500",broken?"bg-emerald-500":"bg-primary")} style={{width:`${Math.min(100,pct)}%`}}/></div>;
 }
 
-function DateRangeRow({ entry, onUpdate }) {
+function DateRangeRow({ entry, onUpdate, today }) {
   const [expanded, setExpanded] = useState(false);
-  const start=parseDateSafe(entry.startDate), end=parseDateSafe(entry.endDate), today=new Date();
+  const start=parseDateSafe(entry.startDate), end=parseDateSafe(entry.endDate);
   const startLabel=start?format(start,"dd MMM yyyy"):"—", endLabel=end?format(end,"dd MMM yyyy"):"—";
   let daysLeft=null,daysTotal=null,rangePct=0,expired=false;
   if(start&&end&&isValid(start)&&isValid(end)){daysTotal=differenceInDays(end,start);daysLeft=differenceInDays(end,today);expired=daysLeft<0;rangePct=daysTotal>0?Math.min(100,Math.max(0,(differenceInDays(today,start)/daysTotal)*100)):0;}
@@ -147,7 +147,7 @@ function SportCostRow({ entry, logs, today, onUpdate, onRemove, onArchive, onDel
         <div className="flex flex-col"><label className="text-xs text-muted-foreground font-medium h-8 flex items-end pb-1">Cost / session (AED)</label><div className="relative"><span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">د.إ</span><input type="text" inputMode="decimal" value={entry.sessionCost} onChange={e=>onUpdate(entry.id,{sessionCost:cleanMoney(e.target.value)})} placeholder="0.00" className="w-full pl-7 pr-2 py-2.5 text-base sm:text-sm rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary"/></div></div>
         <div className="flex flex-col"><label className="text-xs text-muted-foreground font-medium h-8 flex items-end pb-1">Subscription cost (AED)</label><div className="relative"><span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">د.إ</span><input type="text" inputMode="decimal" value={entry.yearlyCost} onChange={e=>onUpdate(entry.id,{yearlyCost:cleanMoney(e.target.value)})} placeholder="0.00" className="w-full pl-7 pr-2 py-2.5 text-base sm:text-sm rounded-lg border bg-background focus:outline-none focus:ring-1 focus:ring-primary"/></div></div>
       </div>
-      <DateRangeRow entry={entry} onUpdate={onUpdate}/>
+      <DateRangeRow entry={entry} onUpdate={onUpdate} today={today}/>
       {yc>0&&<div className="space-y-1.5"><ProgressBar pct={pct} broken={broken}/><div className="flex justify-between text-xs"><span className="text-muted-foreground">{sessionCount} session{sessionCount!==1?"s":""}{ start&&end&&allTimeCount!==sessionCount&&<span className="opacity-60"> in period ({allTimeCount} all-time)</span>} · AED {fmt(totalSpent)} spent</span><span className={broken?"text-emerald-500 font-semibold":"text-destructive font-semibold"}>{broken?`+AED ${fmt(Math.abs(remaining))} saved`:`AED ${fmt(remaining)} to go`}</span></div></div>}
       {yc > 0 && <SubscriptionComparison entry={entry} logs={logs} today={today} />}
 

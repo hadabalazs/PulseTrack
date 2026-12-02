@@ -23,7 +23,3 @@ export function useSelectedWeek() {
   const setWeekStart = useCallback((next) => set(next), []);
   return [weekStart, setWeekStart];
 }
-
-export function resetToThisWeek() {
-  set(thisMonday());
-}
