@@ -12,12 +12,13 @@ PulseTrack is a responsive React app that keeps your workout history in your bro
 ## Features
 
 - **Weekly workout tracker** — log sessions by day across multiple sports, with swipe navigation between weeks.
-- **Session options** — hold a checked day (or right-click / Shift+F10) to highlight the session, exclude its payment, add another session of the same sport that day, or exclude the whole week from averages. Tapping a session with an entered distance asks for confirmation before removing it; distance edits save immediately.
+- **Session options** — hold a checked day (or right-click / Shift+F10) to highlight the session, exclude its payment, add another session of the same sport that day, or exclude the whole week from averages. Tapping a session with an entered distance, time or reps asks for confirmation before removing it; distance edits save immediately.
 - **Several sessions per day** — log the same sport more than once on a day (for example two swims). The day keeps its usual size and shows `2×` in place of the checkmark, with one distance field per session underneath. Tapping the day opens the options, where each session has its own highlight, payment setting and remove button.
 - **Exclude a week from averages** — leave an unusual week (illness, travel) out of all-time averages such as average sessions per week and average distance per session or week. The week still appears in totals, bests, charts, records, streaks and medals. Excluded weeks are listed in Settings, where you can include them again.
 - **Medals** — Bronze to Diamond medals for active days, streaks, distance, sports tried and special days, earned automatically from your history. Browse them in 3D, or see every medal you can unlock on the all-medals page. See [Medals](#medals).
 - **Custom sports** — add sports in Settings to use them in the tracker and subscription selectors.
-- **Optional distance tracking** — record metres per session and explore totals, rolling averages and record history. Each sport shows its latest five distance records; "See all" opens the full list.
+- **Choose what to log** — in Settings, pick None, Distance (metres), Time (minutes) or Reps as the default for all sports, then set any sport differently (for example Reps for Weight Training). Switching keeps values you already logged.
+- **Distance stats** — when any sport logs distance, record metres per session and explore totals, rolling averages and record history. Each sport shows its latest five distance records; "See all" opens the full list.
 - **Weekly distance goals** — set goals per sport, with goal history used for past weeks.
 - **Subscription cost tracker** — compare cost per session, follow break-even progress, and archive subscription periods while keeping lifetime statistics.
 - **Progress dashboard** — explore workout charts, a monthly calendar, and exercise breakdowns with sport and date-range filters.
@@ -108,7 +109,7 @@ Data is stored in your browser's `localStorage`, separately for each site origin
 
 In Settings, **Replace** restores the backup's workouts and settings. **Merge** keeps what is on the device, adds backup workouts whose IDs aren't already there, and combines custom sports and excluded weeks; other settings stay as they are. Older logs-only backups (a plain list of workouts) still restore; with those, your current settings are kept. Entries with a missing ID, sport or valid `YYYY-MM-DD` date are ignored on restore and on load, so a damaged backup cannot stop the app from opening.
 
-The Excel export (`.xls`: sport, date, day and distance) is for viewing in a spreadsheet only; it can't be restored. **Delete All Workouts** (in Settings) removes workout logs only; settings, sports and subscriptions stay.
+The Excel export (`.xls`: sport, date, day, distance, time and reps) is for viewing in a spreadsheet only; it can't be restored. **Delete All Workouts** (in Settings) asks you to type `delete` before it works, and removes workout logs only; settings, sports and subscriptions stay.
 
 Clearing browser site data removes the stored data. Moving to another domain or browser does not transfer it. Keep backups of workout logs you want to retain.
 

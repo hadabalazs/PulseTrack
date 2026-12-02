@@ -14,6 +14,7 @@ import { useSports } from "@/lib/useSports";
 import { useMedals } from '@/lib/useMedals';
 import SessionDialog from '@/components/tracker/SessionDialog';
 import MedalFlow from '@/components/medals/MedalFlow';
+import { metricFor } from "@/lib/trackingMetrics";
 import { excludedWeekSet } from '@/lib/excludedWeeks';
 
 export default function WeeklyTracker() {
@@ -57,7 +58,7 @@ export default function WeeklyTracker() {
                 onRemove={removeTrackerSport}
                 canRemove={trackerSports.length > 1}
                 isPrimary={idx === 0}
-                trackDistance={appSettings.trackDistance}
+                metric={metricFor(appSettings, ts.sport)}
                 showSessionHighlights={appSettings.showSessionHighlights}
                 sessionHighlightColor={appSettings.sessionHighlightColor}
                 onSessionIntent={setSessionTarget}
@@ -84,7 +85,7 @@ export default function WeeklyTracker() {
       </button>
 
       <CostTracker logs={logs} />
-      <SessionDialog target={sessionTarget} logs={rawLogs} onClose={closeSession} onOptions={setSessionTarget} updateLog={updateLog} removeLog={removeLog} addLog={addLog} trackDistance={appSettings.trackDistance} excludedWeeks={excludedWeeks} onToggleExcludedWeek={toggleExcludedWeek} />
+      <SessionDialog target={sessionTarget} logs={rawLogs} onClose={closeSession} onOptions={setSessionTarget} updateLog={updateLog} removeLog={removeLog} addLog={addLog} tracking={appSettings} excludedWeeks={excludedWeeks} onToggleExcludedWeek={toggleExcludedWeek} />
       {medalTarget && <MedalFlow target={medalTarget} awards={medals} onClose={closeMedals} />}
     </div>
   );

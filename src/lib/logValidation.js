@@ -1,5 +1,6 @@
 import { format, isValid, parseISO } from "date-fns";
 
+const isCount = value => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A stored log date is valid when it starts with a real calendar day (YYYY-MM-DD). */
@@ -21,6 +22,8 @@ export function sanitizeLog(entry) {
   if (!id) return null;
   const distance = typeof entry.distance === "number" && Number.isFinite(entry.distance) && entry.distance >= 0 ? entry.distance : null;
   const log = { ...entry, id, exercise, date: entry.date.slice(0, 10), distance };
+  // Time (minutes) and reps are optional: keep them only when they are real counts.
+  for (const field of ["minutes", "reps"]) if (field in log && !isCount(log[field])) delete log[field];
   // created_date only orders sessions on the same day; keep it a string so sorting can't crash.
   if (typeof log.created_date === "number" && Number.isFinite(log.created_date)) log.created_date = new Date(log.created_date).toISOString();
   else if (typeof log.created_date !== "string") delete log.created_date;

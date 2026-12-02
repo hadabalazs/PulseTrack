@@ -5,13 +5,14 @@ export function hasEnteredDistance(log, draft) {
 
 /**
  * What a tap on a tracker day does: add a session to an empty day, remove a single
- * session without distance, confirm before removing one with distance, and open the
+ * session without a logged value, confirm before removing one with distance, time or reps, and open the
  * session options when the day has several sessions for the sport.
  */
 export function sessionTapIntent(log, draft, count = log ? 1 : 0) {
   if (!log) return 'add';
   if (count > 1) return 'options';
-  return hasEnteredDistance(log, draft) ? 'confirm' : 'remove';
+  const otherValue = ['minutes', 'reps'].some(field => hasEnteredDistance({ distance: log[field] }));
+  return hasEnteredDistance(log, draft) || otherValue ? 'confirm' : 'remove';
 }
 
 /** Sessions for one sport on one day, oldest first, so "Session 1" stays stable. */
