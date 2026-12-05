@@ -20,7 +20,7 @@ import { scopeForSport } from '@/lib/medals/catalog';
 import { useMedals } from '@/lib/useMedals';
 import MedalCollection from '@/components/medals/MedalCollection';
 import MedalFlow from '@/components/medals/MedalFlow';
-import { excludedWeekSet } from '@/lib/excludedWeeks';
+import { exclusionsFrom } from '@/lib/excludedWeeks';
 import { tracksDistance } from "@/lib/trackingMetrics";
 import { ownValue } from "@/lib/objects";
 
@@ -42,7 +42,7 @@ export default function Stats() {
   const { settings: costSettings } = useCostTracker();
 
   const logs = useMemo(() => enrichLogs(rawLogs), [rawLogs]);
-  const excludedWeeks = useMemo(() => excludedWeekSet(appSettings.excludedWeeks), [appSettings.excludedWeeks]);
+  const excludedWeeks = useMemo(() => exclusionsFrom(appSettings), [appSettings]);
   const hasArchivedHistory = costSettings.sports.some(s => (s.history || []).length > 0);
 
   const allSports = useMemo(() => Array.from(new Set(logs.map(l => l.exercise))).sort(), [logs]);

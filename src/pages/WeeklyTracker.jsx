@@ -15,7 +15,7 @@ import { useMedals } from '@/lib/useMedals';
 import SessionDialog from '@/components/tracker/SessionDialog';
 import MedalFlow from '@/components/medals/MedalFlow';
 import { metricFor } from "@/lib/trackingMetrics";
-import { excludedWeekSet } from '@/lib/excludedWeeks';
+import { exclusionsFrom } from '@/lib/excludedWeeks';
 
 export default function WeeklyTracker() {
   const { sports } = useSports();
@@ -23,7 +23,7 @@ export default function WeeklyTracker() {
   const { logs: rawLogs, addLog, updateLog, removeLog } = useWorkoutLogs();
   const { trackerSports, addTrackerSport, removeTrackerSport, updateTrackerSport } = useTrackerSports();
   const { appSettings, toggleExcludedWeek } = useAppSettings();
-  const excludedWeeks = useMemo(() => excludedWeekSet(appSettings.excludedWeeks), [appSettings.excludedWeeks]);
+  const excludedWeeks = useMemo(() => exclusionsFrom(appSettings), [appSettings]);
   const isMobile = useIsMobile();
   const [sessionTarget, setSessionTarget] = useState(null);
   const [medalTarget, setMedalTarget] = useState(null);

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { Plus, Trash2 } from 'lucide-react';
 import Modal from '@/components/ui/dialog';
-import { weekKey } from '@/lib/excludedWeeks';
+import { isWeekExcluded, isWeekExcludedForSportOnly, logWeekKey, weekKey } from '@/lib/excludedWeeks';
 import { sessionsForDay } from '@/lib/sessionInteractions';
 import { METRICS, formatMetric, metricFor, parseMetricInput } from '@/lib/trackingMetrics';
 
@@ -101,8 +101,10 @@ export default function SessionDialog({ target, logs, onClose, onOptions, update
       )}
       {onToggleExcludedWeek && (
         <div className="mt-3 border rounded-2xl overflow-hidden">
-          <Option title="Exclude Week from Averages" checked={!!excludedWeeks?.has(week)} onChange={() => onToggleExcludedWeek(week)}>
-            Week of {weekLabel}, all sports. Still shown in stats, but left out of all-time averages.
+          <Option title={`Exclude Week from ${log.exercise} Averages`} checked={isWeekExcluded(excludedWeeks, log.exercise, week)}
+            onChange={() => onToggleExcludedWeek(log.exercise, week, [...new Set(logs.filter(l => logWeekKey(l) === week).map(l => l.exercise))])}>
+            Week of {weekLabel}, {log.exercise} only. Still shown in stats, but left out of {log.exercise} all-time averages.
+            {isWeekExcluded(excludedWeeks, log.exercise, week) && !isWeekExcludedForSportOnly(excludedWeeks, log.exercise, week) && ' Currently excluded for all sports (older setting); unticking includes it for this sport only.'}
           </Option>
         </div>
       )}

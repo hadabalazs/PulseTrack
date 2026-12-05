@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { startOfWeek, format } from "date-fns";
 import { useStorageSync } from "@/lib/useStorageSync";
 import { readJSON, writeJSON } from "@/lib/storage";
-import { excludedWeekSet, toggleWeek } from "@/lib/excludedWeeks";
+import { cleanSportWeeks, excludedWeekSet, removeExcludedWeek as removeWeek, toggleSportWeek } from "@/lib/excludedWeeks";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { cleanGoalHistories } from "@/lib/settingsValidation";
 import { ownValue, setOwn } from "@/lib/objects";
@@ -19,8 +19,10 @@ const DEFAULTS = {
   weeklyDistanceGoals: {},
   workoutsChartRange: "12w",
   distanceChartRange: "12w",
-  // Monday keys (yyyy-MM-dd) of weeks left out of all-time averages, for every sport.
+  // Monday keys (yyyy-MM-dd) of weeks left out of all-time averages. `excludedWeeks` is the
+  // older all-sports list; new exclusions are per sport in `sportExcludedWeeks`.
   excludedWeeks: [],
+  sportExcludedWeeks: {},
 };
 
 function load() {
@@ -33,6 +35,7 @@ function load() {
     ...cleanTracking(parsed),
     weeklyDistanceGoals: cleanGoalHistories(parsed.weeklyDistanceGoals),
     excludedWeeks: [...excludedWeekSet(parsed.excludedWeeks)].sort(),
+    sportExcludedWeeks: cleanSportWeeks(parsed.sportExcludedWeeks),
     sessionHighlightColor: /^#[0-9a-f]{6}$/i.test(parsed.sessionHighlightColor) ? parsed.sessionHighlightColor : DEFAULTS.sessionHighlightColor,
     statsSportFilter: typeof parsed.statsSportFilter === "string" ? parsed.statsSportFilter : DEFAULTS.statsSportFilter,
   };
@@ -82,9 +85,19 @@ export function useAppSettings() {
     });
   }, []);
 
-  const toggleExcludedWeek = useCallback((weekKey) => {
+  /** Exclude or include one sport's week; `otherSports` keeps an older all-sports exclusion for the rest. */
+  const toggleExcludedWeek = useCallback((sport, weekKey, otherSports = []) => {
     setAppSettings(prev => {
-      const next = { ...prev, excludedWeeks: toggleWeek(prev.excludedWeeks, weekKey) };
+      const next = { ...prev, ...toggleSportWeek(prev, sport, weekKey, otherSports) };
+      save(next);
+      return next;
+    });
+  }, []);
+
+  /** Include a week again (sport null = the all-sports entry). */
+  const removeExcludedWeek = useCallback((sport, weekKey) => {
+    setAppSettings(prev => {
+      const next = { ...prev, ...removeWeek(prev, sport, weekKey) };
       save(next);
       return next;
     });
@@ -99,5 +112,5 @@ export function useAppSettings() {
     });
   }, []);
 
-  return { appSettings, updateSetting, setWeeklyGoal, toggleExcludedWeek, setSportMetric };
+  return { appSettings, updateSetting, setWeeklyGoal, toggleExcludedWeek, removeExcludedWeek, setSportMetric };
 }

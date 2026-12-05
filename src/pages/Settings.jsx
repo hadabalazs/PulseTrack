@@ -39,7 +39,7 @@ function buildBackupFile(logs) {
 
 export default function Settings() {
   const { logs, clearAll } = useWorkoutLogs();
-  const { appSettings, updateSetting, toggleExcludedWeek, setSportMetric } = useAppSettings();
+  const { appSettings, updateSetting, removeExcludedWeek, setSportMetric } = useAppSettings();
   const [confirmingClear, setConfirmingClear] = useState(null); // the button that opened the dialog
   const [importStatus, setImportStatus] = useState(null);
   const [importMessage, setImportMessage] = useState("");
@@ -140,7 +140,7 @@ export default function Settings() {
         </label>
       </div>
 
-      <ExcludedWeeksSettings weeks={appSettings.excludedWeeks} onRemove={toggleExcludedWeek} />
+      <ExcludedWeeksSettings settings={appSettings} onRemove={removeExcludedWeek} />
 
       <div className="rounded-2xl bg-card border p-6 space-y-4">
         <div className="flex items-start gap-3">

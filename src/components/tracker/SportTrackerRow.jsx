@@ -14,7 +14,7 @@ import { useLongPress } from '@/hooks/useLongPress';
 import { sessionTapIntent, sessionsForDay } from '@/lib/sessionInteractions';
 import WeeklyMedalStrip from '@/components/medals/WeeklyMedalStrip';
 import { useToday } from '@/hooks/useToday';
-import { weekKey } from '@/lib/excludedWeeks';
+import { isWeekExcluded, weekKey } from '@/lib/excludedWeeks';
 import { METRICS, parseMetricInput } from '@/lib/trackingMetrics';
 
 const CENTRE = -100 / 3;
@@ -190,7 +190,7 @@ export default function SportTrackerRow({
     return count;
   }, [exerciseLogs, today]);
 
-  const weekExcluded = !!excludedWeeks?.has(format(currentWeekStart, "yyyy-MM-dd"));
+  const weekExcluded = isWeekExcluded(excludedWeeks, sport, format(currentWeekStart, "yyyy-MM-dd"));
 
   const handleToggle = useCallback((dateStr, origin) => {
     const sessions = sessionsByDate[dateStr] || [];
@@ -266,7 +266,7 @@ export default function SportTrackerRow({
       <WeeklyMedalStrip medals={medals} sport={sport} weekStart={currentWeekStart} onOpen={onOpenMedals} />
       <p className="text-[11px] text-muted-foreground">Hold a checked session for options, including adding another session that day.</p>
       {weekExcluded && (
-        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><CalendarOff className="w-3 h-3" aria-hidden="true" />This week is excluded from all-time averages.</p>
+        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><CalendarOff className="w-3 h-3" aria-hidden="true" />This week is excluded from {sport} averages.</p>
       )}
 
       {METRICS[metric]?.field && currentDays.some(d => d.isCompleted) && (

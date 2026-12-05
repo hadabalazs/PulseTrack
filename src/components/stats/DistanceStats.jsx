@@ -226,7 +226,7 @@ export default function DistanceStats({ logs, weeklyRange = "all", onWeeklyRange
                 <thead><tr className="text-muted-foreground"><th scope="col" className="text-left py-2">Week (Mon–Sun)</th><th scope="col" className="text-right py-2">Total distance</th></tr></thead>
                 <tbody>{[...weeklyData].reverse().map(week => (
                   <tr key={week.key} className="border-t">
-                    <td className="py-2">{format(week.date, "d MMM yyyy")} – {format(addDays(week.date, 6), "d MMM yyyy")}{week.key === thisWeekKey ? " · so far" : ""}{week.excluded ? " · excluded from averages" : ""}</td>
+                    <td className="py-2">{format(week.date, "d MMM yyyy")} – {format(addDays(week.date, 6), "d MMM yyyy")}{week.key === thisWeekKey ? " · so far" : ""}{week.excluded ? " · excluded from averages" : week.averaged !== week.total ? " · partly excluded from averages" : ""}</td>
                     <td className="py-2 text-right font-semibold tabular-nums">{fmt(week.total)}</td>
                   </tr>
                 ))}</tbody>
