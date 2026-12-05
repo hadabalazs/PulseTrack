@@ -1,6 +1,7 @@
 import { sanitizeLogs, mergeLogs } from "./logValidation.js";
 import { normalizeCustomSports } from "./sports.js";
-import { excludedWeekSet } from "./excludedWeeks.js";
+import { cleanSportWeeks, excludedWeekSet } from "./excludedWeeks.js";
+import { ownValue, setOwn } from "./objects.js";
 import { cleanCostTracker } from "./settingsValidation.js";
 import { STORAGE_KEYS } from "./storageKeys.js";
 
@@ -101,11 +102,15 @@ export function planRestore(mode, backup, current) {
   if (settings.customSports) {
     writes.customSports = normalizeCustomSports([...(current.customSports || []), ...settings.customSports]);
   }
-  const incomingWeeks = settings.appSettings?.excludedWeeks;
-  if (Array.isArray(incomingWeeks) && incomingWeeks.length) {
+  // Excluded weeks are unioned: the all-sports list and each sport's own list.
+  const incomingWeeks = excludedWeekSet(settings.appSettings?.excludedWeeks);
+  const incomingBySport = cleanSportWeeks(settings.appSettings?.sportExcludedWeeks);
+  if (incomingWeeks.size || Object.keys(incomingBySport).length) {
     const appSettings = isObject(current.appSettings) ? current.appSettings : {};
-    const weeks = new Set([...excludedWeekSet(appSettings.excludedWeeks), ...excludedWeekSet(incomingWeeks)]);
-    writes.appSettings = { ...appSettings, excludedWeeks: [...weeks].sort() };
+    const weeks = new Set([...excludedWeekSet(appSettings.excludedWeeks), ...incomingWeeks]);
+    const bySport = cleanSportWeeks(appSettings.sportExcludedWeeks);
+    for (const [sport, list] of Object.entries(incomingBySport)) setOwn(bySport, sport, [...new Set([...(ownValue(bySport, sport) || []), ...list])].sort());
+    writes.appSettings = { ...appSettings, excludedWeeks: [...weeks].sort(), ...(Object.keys(bySport).length ? { sportExcludedWeeks: bySport } : {}) };
   }
   return { writes, added: merged.added, skipped: merged.skipped };
 }
