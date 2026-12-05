@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { startOfWeek, format } from "date-fns";
+import { cleanSportFilter } from "@/lib/sportFilter";
 import { useStorageSync } from "@/lib/useStorageSync";
 import { readJSON, writeJSON } from "@/lib/storage";
 import { cleanSportWeeks, excludedWeekSet, removeExcludedWeek as removeWeek, toggleSportWeek } from "@/lib/excludedWeeks";
@@ -37,7 +38,7 @@ function load() {
     excludedWeeks: [...excludedWeekSet(parsed.excludedWeeks)].sort(),
     sportExcludedWeeks: cleanSportWeeks(parsed.sportExcludedWeeks),
     sessionHighlightColor: /^#[0-9a-f]{6}$/i.test(parsed.sessionHighlightColor) ? parsed.sessionHighlightColor : DEFAULTS.sessionHighlightColor,
-    statsSportFilter: typeof parsed.statsSportFilter === "string" ? parsed.statsSportFilter : DEFAULTS.statsSportFilter,
+    statsSportFilter: cleanSportFilter(parsed.statsSportFilter),
   };
 }
 function save(d) { writeJSON(SETTINGS_KEY, d); }

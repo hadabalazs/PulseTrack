@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
-import { Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import Modal from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 import { isWeekExcluded, isWeekExcludedForSportOnly, logWeekKey, weekKey } from '@/lib/excludedWeeks';
 import { sessionsForDay } from '@/lib/sessionInteractions';
 import { METRICS, formatMetric, metricFor, parseMetricInput } from '@/lib/trackingMetrics';
@@ -37,10 +38,20 @@ function MetricField({ log, metric, updateLog }) {
 
 export default function SessionDialog({ target, logs, onClose, onOptions, updateLog, removeLog, addLog, tracking, excludedWeeks, onToggleExcludedWeek }) {
   const cancelRef = useRef(null);
+  const [added, setAdded] = useState(null); // { id, number } of the session just added here
   const log = logs.find(entry => entry.id === target?.id);
   const confirming = target?.mode === 'confirm';
   useEffect(() => { if (target && !log) onClose(); }, [target, log, onClose]);
   useEffect(() => { if (confirming) cancelRef.current?.focus(); }, [confirming]);
+  // Forget the "added" note when the dialog closes or moves to another day.
+  const dayId = log ? `${log.exercise}|${log.date.slice(0, 10)}` : null;
+  useEffect(() => { setAdded(null); }, [dayId]);
+  useEffect(() => {
+    if (!added) return;
+    document.getElementById(`session-${added.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const timer = setTimeout(() => setAdded(null), 4000);
+    return () => clearTimeout(timer);
+  }, [added]);
   if (!log) return null;
   const dateKey = log.date.slice(0, 10);
   const day = parseISO(dateKey);
@@ -56,6 +67,11 @@ export default function SessionDialog({ target, logs, onClose, onOptions, update
   const description = `${log.exercise} · ${format(day, 'EEEE, MMMM d, yyyy')}${multiple ? ` · ${sessions.length} sessions` : ''}${shown != null ? ` · ${formatMetric(metric, shown)}` : ''}`;
 
   // Keep the dialog open on a remaining session after removing one.
+  const addSession = () => {
+    const id = addLog(log.exercise, dateKey);
+    setAdded({ id, number: sessions.length + 1 });
+  };
+
   const removeSession = (id) => {
     const next = sessions.find(s => s.id !== id);
     if (next && id === target.id) onOptions({ ...target, id: next.id, mode: 'options' });
@@ -71,10 +87,21 @@ export default function SessionDialog({ target, logs, onClose, onOptions, update
         <button type="button" className="rounded-xl border px-3 py-3 font-medium hover:bg-muted" onClick={() => onOptions({ ...target, mode: 'options' })}>Options</button>
       </div>
     </> : <>
+      {addLog && (
+        <button type="button" onClick={addSession}
+          className="mb-3 w-full min-h-12 flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-primary/30 bg-primary/10 text-sm font-semibold text-primary shadow-sm transition hover:bg-primary/15 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span className="w-6 h-6 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center" aria-hidden="true"><Plus className="w-4 h-4" strokeWidth={2.5} /></span>
+          <span>Add another {log.exercise} session this day</span>
+        </button>
+      )}
+      <p role="status" aria-live="polite" className={added ? 'mb-3 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm font-medium text-emerald-700 dark:text-emerald-300' : 'sr-only'}>
+        {added && <><CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />Session {added.number} added for {log.exercise} on {format(day, 'EEE, MMM d')}.</>}
+      </p>
       {multiple ? (
         <div className="space-y-3">
           {sessions.map((session, index) => (
-            <section key={session.id} className="border rounded-2xl overflow-hidden" aria-label={`Session ${index + 1}`}>
+            <section key={session.id} id={`session-${session.id}`} aria-label={`Session ${index + 1}`}
+              className={cn('border rounded-2xl overflow-hidden transition-shadow', added?.id === session.id && 'ring-2 ring-emerald-500 border-emerald-500')}>
               <div className="flex items-center justify-between px-4 py-2 bg-muted/40">
                 <h3 className="text-sm font-semibold">Session {index + 1}</h3>
                 <button type="button" onClick={() => removeSession(session.id)} aria-label={`Remove session ${index + 1}`}
@@ -91,13 +118,6 @@ export default function SessionDialog({ target, logs, onClose, onOptions, update
         </div>
       ) : (
         <div className="divide-y border rounded-2xl overflow-hidden"><SessionOptions log={log} updateLog={updateLog} /></div>
-      )}
-      {addLog && (
-        <button type="button" onClick={() => addLog(log.exercise, dateKey)}
-          className="mt-3 w-full min-h-12 flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-primary/30 bg-primary/10 text-sm font-semibold text-primary shadow-sm transition hover:bg-primary/15 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span className="w-6 h-6 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center" aria-hidden="true"><Plus className="w-4 h-4" strokeWidth={2.5} /></span>
-          <span>Add another {log.exercise} session this day</span>
-        </button>
       )}
       {onToggleExcludedWeek && (
         <div className="mt-3 border rounded-2xl overflow-hidden">
