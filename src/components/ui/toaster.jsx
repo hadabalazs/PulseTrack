@@ -13,7 +13,8 @@ export function Toaster() {
 
   return (
     <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }) {
+      {/* Dismissed toasts have open: false; hide them and let the close button dismiss. */}
+      {toasts.filter(t => t.open !== false).map(function ({ id, title, description, action, open: _open, onOpenChange, ...props }) {
         return (
           <Toast key={id} {...props}>
             <div className="grid gap-1">
@@ -23,7 +24,7 @@ export function Toaster() {
               )}
             </div>
             {action}
-            <ToastClose />
+            <ToastClose type="button" aria-label="Close" onClick={() => onOpenChange?.(false)} />
           </Toast>
         );
       })}

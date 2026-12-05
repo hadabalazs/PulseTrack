@@ -23,6 +23,7 @@ import MedalFlow from '@/components/medals/MedalFlow';
 import { exclusionsFrom } from '@/lib/excludedWeeks';
 import { tracksDistance } from "@/lib/trackingMetrics";
 import { ownValue } from "@/lib/objects";
+import { selectedSports as chosenSports, toggleSportFilter } from "@/lib/sportFilter";
 
 const chartTypes = [
   { key: "bar", label: "Bar", icon: BarChart3 },
@@ -47,19 +48,27 @@ export default function Stats() {
 
   const allSports = useMemo(() => Array.from(new Set(logs.map(l => l.exercise))).sort(), [logs]);
 
-  const selectedSport =
-    appSettings.statsSportFilter !== "all" && !allSports.includes(appSettings.statsSportFilter)
-      ? "all"
-      : appSettings.statsSportFilter;
+  const selected = useMemo(() => chosenSports(appSettings.statsSportFilter, allSports), [appSettings.statsSportFilter, allSports]);
+  const isFiltered = selected.length > 0;
+  // One sport gets its own goal, best session and medals; several sports are combined.
+  const singleSport = selected.length === 1 ? selected[0] : null;
 
-  const filteredLogs = useMemo(
-    () => (selectedSport === "all" ? logs : logs.filter(l => l.exercise === selectedSport)),
-    [logs, selectedSport]
-  );
+  const filteredLogs = useMemo(() => {
+    if (!isFiltered) return logs;
+    const set = new Set(selected);
+    return logs.filter(l => set.has(l.exercise));
+  }, [logs, selected, isFiltered]);
 
-  const isFiltered = selectedSport !== "all";
-  const showDistance = tracksDistance(appSettings, isFiltered ? selectedSport : null);
-  const goalHistory = ownValue(appSettings.weeklyDistanceGoals, selectedSport) || [];
+  const medalAwards = useMemo(() => {
+    if (selected.length < 2) return medals;
+    const scopes = new Set(selected.map(scopeForSport));
+    return medals.filter(a => scopes.has(a.scopeKey));
+  }, [medals, selected]);
+  const medalScope = singleSport ? scopeForSport(singleSport) : isFiltered ? '' : 'all';
+
+  const showDistance = isFiltered ? selected.some(s => tracksDistance(appSettings, s)) : tracksDistance(appSettings);
+  const goalKey = singleSport || "all";
+  const goalHistory = ownValue(appSettings.weeklyDistanceGoals, goalKey) || [];
 
   return (
     <div className="space-y-6">
@@ -67,7 +76,9 @@ export default function Stats() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold tracking-tight shrink-0">Statistics</h1>
         <div ref={filterRef} className="flex items-center gap-1.5 min-w-0">
-          <SportFilter sports={allSports} value={selectedSport} onChange={(v) => updateSetting("statsSportFilter", v)} />
+          <SportFilter sports={allSports} selected={selected}
+            onToggle={(sport) => updateSetting("statsSportFilter", prev => toggleSportFilter(prev, sport, allSports))}
+            onAll={() => updateSetting("statsSportFilter", "all")} />
           {isFiltered && (
             <button type="button" onClick={() => {
               updateSetting("statsSportFilter", "all");
@@ -79,12 +90,12 @@ export default function Stats() {
         </div>
       </div>
       <p className="text-sm text-muted-foreground mt-1 truncate">
-        {isFiltered ? `Showing ${selectedSport} only` : "Your workout history at a glance"}
+        {singleSport ? `Showing ${singleSport} only` : isFiltered ? `Showing ${selected.join(", ")}` : "Your workout history at a glance"}
       </p>
       </div>
 
-      <StatsCards logs={filteredLogs} excludedWeeks={excludedWeeks} sport={isFiltered ? selectedSport : null} tracking={appSettings} />
-      <MedalCollection awards={medals} scope={isFiltered ? scopeForSport(selectedSport) : 'all'} onOpen={setMedalTarget} />
+      <StatsCards logs={filteredLogs} excludedWeeks={excludedWeeks} sport={singleSport} tracking={appSettings} />
+      <MedalCollection awards={medalAwards} scope={medalScope} onOpen={setMedalTarget} />
       {medalTarget && <MedalFlow target={medalTarget} awards={medals} onClose={() => setMedalTarget(null)} />}
 
       <div className="rounded-2xl bg-card border p-6 space-y-5">
@@ -104,7 +115,7 @@ export default function Stats() {
                 </button>
               ))}
             </div>
-            <WorkoutChart logs={filteredLogs} chartType={chartType} selectedSport={selectedSport} allSports={allSports} range={appSettings.workoutsChartRange} />
+            <WorkoutChart logs={filteredLogs} chartType={chartType} selectedSports={selected} allSports={allSports} range={appSettings.workoutsChartRange} />
             <RangeSelector value={appSettings.workoutsChartRange} onChange={(v) => updateSetting("workoutsChartRange", v)} />
           </>
         ) : (
@@ -112,20 +123,21 @@ export default function Stats() {
         )}
       </div>
 
-      {showDistance && (
+      {/* A goal belongs to one sport or to all sports, so it is hidden for a mix of sports. */}
+      {showDistance && selected.length < 2 && (
         <WeeklyGoalCard
           logs={filteredLogs}
-          sportKey={selectedSport}
+          sportKey={goalKey}
           goalHistory={goalHistory}
-          onSaveGoal={(metres) => setWeeklyGoal(selectedSport, metres)}
+          onSaveGoal={(metres) => setWeeklyGoal(goalKey, metres)}
           isFiltered={isFiltered}
         />
       )}
 
-      {!isFiltered && (
+      {!singleSport && (
         <div className="rounded-2xl bg-card border p-6 space-y-5">
           <h3 className="font-display font-semibold">Exercise Breakdown</h3>
-          <ExerciseBreakdown logs={logs} />
+          <ExerciseBreakdown logs={filteredLogs} />
         </div>
       )}
 

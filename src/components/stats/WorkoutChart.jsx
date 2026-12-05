@@ -24,7 +24,9 @@ const CustomTooltip = ({ active, payload, label }) => {
   );
 };
 
-export default function WorkoutChart({ logs, chartType, selectedSport = "all", allSports = [], range = "all" }) {
+export default function WorkoutChart({ logs, chartType, selectedSports = [], allSports = [], range = "all" }) {
+  const all = selectedSports.length === 0;
+  const name = selectedSports.length === 1 ? selectedSports[0] : null;
   const today = useToday();
   const { data, sports } = useMemo(() => {
     const cutoff = rangeCutoff(range, today);
@@ -37,18 +39,18 @@ export default function WorkoutChart({ logs, chartType, selectedSport = "all", a
       weekMap[key][l.exercise] = (weekMap[key][l.exercise]||0)+1;
     });
     const sortedData = Object.entries(weekMap).sort(([a],[b])=>a.localeCompare(b)).map(([,v])=>v);
-    const sportsInData = selectedSport === "all"
+    const sportsInData = all
       ? Array.from(new Set(scoped.map(l=>l.exercise))).sort()
-      : [selectedSport];
+      : selectedSports;
     return { data: sortedData, sports: sportsInData };
-  }, [logs, selectedSport, range, today]);
+  }, [logs, all, selectedSports, range, today]);
 
   if (data.length === 0) {
     return (
       <div className="h-64 flex items-center justify-center text-muted-foreground text-sm text-center px-6">
-        {selectedSport === "all"
+        {all
           ? (range === "all" ? "No data yet. Start tracking your workouts!" : "No workouts in this period.")
-          : (range === "all" ? `No ${selectedSport} sessions logged yet.` : `No ${selectedSport} sessions in this period.`)}
+          : `No ${name ? `${name} sessions` : "sessions for these sports"} ${range === "all" ? "logged yet" : "in this period"}.`}
       </div>
     );
   }
@@ -59,7 +61,7 @@ export default function WorkoutChart({ logs, chartType, selectedSport = "all", a
   };
 
   const chartProps = { data, margin: { top:8, right:8, left:-20, bottom:0 } };
-  const showLegend = selectedSport === "all" && sports.length > 1;
+  const showLegend = sports.length > 1;
 
   const renderBars = () => sports.map((s,i) => <Bar key={s} dataKey={s} stackId="a" fill={colourFor(s)} radius={i===sports.length-1?[8,8,0,0]:[0,0,0,0]} isAnimationActive={false}/>);
   const renderLines = () => sports.map(s => <Line key={s} type="monotone" dataKey={s} stroke={colourFor(s)} strokeWidth={3} dot={{r:4}} activeDot={{r:6}} isAnimationActive={false}/>);

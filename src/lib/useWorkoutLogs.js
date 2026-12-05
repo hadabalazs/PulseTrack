@@ -32,6 +32,7 @@ export function useWorkoutLogs() {
       created_date: new Date().toISOString(),
     };
     commit(prev => [...prev, newLog]);
+    return newLog.id;
   }, [commit]);
 
   const updateLog = useCallback((id, fields) => {

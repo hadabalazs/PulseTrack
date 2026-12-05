@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, memo } from "react";
 import { format, startOfWeek, addDays, addWeeks, subWeeks, isValid, parseISO } from "date-fns";
-import { X, ChevronDown, Check, Flame, Dumbbell, Ruler, Trophy, CalendarOff } from "lucide-react";
+import { X, ChevronDown, Check, Flame, Dumbbell, Ruler, Trophy, CalendarOff, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SETTLE_MS } from "@/components/tracker/SwipeableWeek";
@@ -127,6 +127,7 @@ const DayGrid = memo(/** @param {DayGridProps} props */ function DayGrid({ days,
 export default function SportTrackerRow({
   trackerSport, logs, addLog, removeLog, updateLog, currentWeekStart,
   onSportChange, onRemove, canRemove, isPrimary, metric = "none",
+  collapsed = false, onToggleCollapsed, onHide,
   showSessionHighlights, sessionHighlightColor, onSessionIntent, medals, onOpenMedals,
   excludedWeeks, dragX = 0, phase = "idle",
 }) {
@@ -220,18 +221,36 @@ export default function SportTrackerRow({
   return (
     <div className="rounded-2xl bg-card border p-4 space-y-4">
       <div className="flex items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground w-16 shrink-0">{isPrimary ? "Primary" : "Sport"}</span>
+        {onToggleCollapsed && (
+          <button type="button" onClick={() => onToggleCollapsed(id, !collapsed)} aria-expanded={!collapsed} aria-label={`${collapsed ? "Expand" : "Collapse"} ${sport}`} title={collapsed ? "Expand" : "Collapse"}
+            className="w-8 h-8 -ml-1 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors select-none shrink-0">
+            <ChevronDown className={cn("w-4 h-4 transition-transform", collapsed && "-rotate-90")} />
+          </button>
+        )}
+        <span className="hidden sm:inline text-xs font-semibold uppercase tracking-widest text-muted-foreground w-16 shrink-0">{isPrimary ? "Primary" : "Sport"}</span>
         <SportSelector
           sport={sport} id={id} onSportChange={onSportChange}
           isMobile={isMobile} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}
         />
+        {onHide && (
+          <button type="button" onClick={() => onHide(id)} aria-label={`Hide ${sport} from the tracker`} title="Hide (sessions are kept)"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors select-none shrink-0">
+            <EyeOff className="w-4 h-4" />
+          </button>
+        )}
         {canRemove && (
-          <button type="button" onClick={() => onRemove(id)} className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors select-none shrink-0">
+          <button type="button" onClick={() => onRemove(id)} aria-label={`Remove ${sport} from the tracker (sessions are kept)`} title="Remove from tracker (sessions are kept)"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors select-none shrink-0">
             <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
+      {collapsed ? (
+        <p className="text-xs text-muted-foreground pl-1">
+          {currentDays.reduce((n, d) => n + d.count, 0)} this week · {streak} wk streak · {exerciseLogs.length} total
+        </p>
+      ) : <>
       <DailyStreakCelebration logs={logs} sport={sport} />
 
       <div className="overflow-hidden -mx-1 px-1">
@@ -289,6 +308,7 @@ export default function SportTrackerRow({
           <div><span className="font-display text-lg font-bold">{exerciseLogs.length}</span><span className="text-xs text-muted-foreground ml-1">total</span></div>
         </div>
       </div>
+      </>}
     </div>
   );
 }
